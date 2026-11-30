@@ -68,7 +68,18 @@ def discover_node(state: TenantAgentState) -> dict:
 
     user_id = state["user_id"]
     profile = UserProfile.query.filter_by(user_id=user_id).first()
-    jobs, scraper_summary = run_all_scrapers()
+    # Build search terms exclusively from the signed-in account's own profile.
+    search_terms = []
+    if profile:
+        for field in (profile.target_roles, profile.alternative_roles, profile.skills):
+            for term in (field or "").split(","):
+                cleaned = term.strip()
+                if cleaned and cleaned.casefold() not in {x.casefold() for x in search_terms}:
+                    search_terms.append(cleaned)
+    locations = [x.strip() for x in (profile.preferred_locations or "").split(",") if x.strip()] if profile else []
+    jobs, scraper_summary = run_all_scrapers(
+        search_terms=search_terms[:8], locations=locations[:5]
+    )
 
     # Rank before limiting so the saved opportunities reflect this account's
     # skills, target roles, alternatives and location preferences.
