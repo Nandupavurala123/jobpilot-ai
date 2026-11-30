@@ -11,7 +11,7 @@ import pytest
 from dashboard.app import create_app
 from auth.extensions import auth_db
 from auth.models import User
-from auth.mail_models import GmailMessage, UserJob, UserProfile
+from auth.mail_models import GmailMessage, GmailSentEmail, UserJob, UserProfile
 from auth.job_matching import _role_category
 from auth.job_alert_parser import parse_job_alerts, classify_alert_source
 
@@ -126,3 +126,52 @@ def test_role_categories_keep_primary_alternative_senior_and_other():
     assert _role_category(UserJob(job_title="Process Associate"), profile) == "alternative"
     assert _role_category(UserJob(job_title="Senior Data Analyst"), profile) == "senior"
     assert _role_category(UserJob(job_title="Graphic Designer"), profile) == "other"
+
+
+
+def test_hr_outreach_requires_gmail_send_opt_in(app):
+    with app.app_context():
+        user = User.query.filter_by(email="one@example.com").one()
+        job = UserJob(
+            user_id=user.id,
+            source="scraper",
+            job_url="https://www.internshala.com/job/detail/example",
+            job_title="Python Intern",
+            company="Example",
+            portal="internshala",
+        )
+        auth_db.session.add(job)
+        auth_db.session.commit()
+        job_id = job.id
+
+    client = login(app, "one@example.com")
+    response = client.post(
+        f"/agent/jobs/{job_id}/email-hr",
+        data={"to_email": "recruiter@example.com"},
+    )
+    assert response.status_code == 302
+    assert "/auth/account" in response.headers["Location"]
+    with app.app_context():
+        assert GmailSentEmail.query.count() == 0
+
+
+def test_gmail_oauth_scopes_separate_read_and_send(monkeypatch):
+    from auth import gmail_service
+
+    monkeypatch.setattr(
+        gmail_service,
+        "_oauth_settings",
+        lambda: ({
+            "web": {
+                "client_id": "client-id",
+                "client_secret": "client-secret",
+                "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+                "token_uri": "https://oauth2.googleapis.com/token",
+                "redirect_uris": ["https://example.test/callback"],
+            }
+        }, "https://example.test/callback"),
+    )
+    read_flow = gmail_service.create_oauth_flow()
+    send_flow = gmail_service.create_oauth_flow(include_send=True)
+    assert gmail_service.GMAIL_SEND_SCOPE not in read_flow.scopes
+    assert gmail_service.GMAIL_SEND_SCOPE in send_flow.scopes
