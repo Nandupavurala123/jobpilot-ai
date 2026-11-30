@@ -29,7 +29,7 @@ small{color:#98a6be;line-height:1.6}.divider{height:1px;background:#293751;margi
 <p class="muted">JobPilot reads recent job-alert messages from LinkedIn, Naukri, Foundit, Monster India and Internshala. It does not send email from your account.</p>
 <div class="actions">
 <form method="POST" action="{{ url_for('gmail.sync') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary">↻ Sync job-alert emails now</button></form>
-<a class="btn" href="{{ url_for('gmail.connect') }}">Re-authorize Gmail permissions</a><form method="POST" action="{{ url_for('gmail.disconnect') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">Disconnect Gmail</button></form>
+<a class="btn" href="{{ url_for('gmail.connect_send') }}">Grant Gmail send permission</a><form method="POST" action="{{ url_for('gmail.disconnect') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">Disconnect Gmail</button></form>
 </div>
 {% else %}
 <div class="status">Gmail is not connected yet.</div>
