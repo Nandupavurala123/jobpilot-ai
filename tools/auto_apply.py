@@ -71,8 +71,19 @@ def apply(job: Dict, profile: Dict, dry_run: bool) -> Dict:
                 return {"outcome": "manual_required", "detail": "no Submit button found"}
             submit.click()
             human_delay()
+            confirmation = page.locator("body").inner_text(timeout=5000).lower()
+            success_phrases = (
+                "application submitted", "successfully applied",
+                "thank you for applying", "your application has been submitted",
+            )
+            if not any(phrase in confirmation for phrase in success_phrases):
+                browser.close()
+                return {
+                    "outcome": "manual_required",
+                    "detail": "submit was clicked but the portal did not show a clear confirmation",
+                }
             browser.close()
-        return {"outcome": "applied", "detail": "form submitted"}
+        return {"outcome": "applied", "detail": "portal displayed an application confirmation"}
     except Exception as exc:
         log.warning("auto-apply error for %s: %s", job.get("title"), exc)
         return {"outcome": "failed", "detail": f"{exc.__class__.__name__}: {str(exc)[:120]}"}
