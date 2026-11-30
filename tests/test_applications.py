@@ -109,3 +109,32 @@ def test_invalid_job_url_is_rejected(app):
     assert b"Enter a valid http or https job URL." in response.data
     with app.app_context():
         assert Application.query.count() == 0
+
+
+def test_authenticated_user_lands_on_jobpilot_dashboard(app):
+    client = signed_in_client(app, "one@example.com")
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b"Find your next opportunity" in response.data
+    assert b"Explore job platforms" in response.data
+    assert b"My Applications" in response.data
+
+
+def test_public_home_redirects_visitor_to_login(app):
+    response = app.test_client().get("/")
+    assert response.status_code == 302
+    assert "/auth/login" in response.headers["Location"]
+
+
+def test_legacy_personal_data_endpoints_stay_blocked(app):
+    client = signed_in_client(app, "one@example.com")
+    assert client.get("/api/jobs").status_code == 404
+    assert client.get("/api/emails").status_code == 404
+    assert client.get("/api/logs").status_code == 404
+    assert client.get("/report/latest").status_code == 404
+
+
+def test_gmail_oauth_is_not_registered_or_required(app):
+    client = signed_in_client(app, "one@example.com")
+    assert client.get("/").status_code == 200
+    assert client.get("/gmail/connect").status_code == 404
