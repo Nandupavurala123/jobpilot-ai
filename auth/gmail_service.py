@@ -1,5 +1,6 @@
 """Secure per-user Gmail OAuth and credential encryption."""
 
+import base64
 import json
 import os
 from pathlib import Path
@@ -97,3 +98,64 @@ def refresh_credentials(connection):
         connection.encrypted_credentials = encrypt_credentials(credentials)
 
     return credentials
+
+
+
+def _decode_body(data: str) -> str:
+    if not data:
+        return ""
+    padding = "=" * (-len(data) % 4)
+    return base64.urlsafe_b64decode(data + padding).decode("utf-8", errors="replace")
+
+
+def _collect_parts(payload: dict) -> tuple[str, str]:
+    """Return plain-text and HTML bodies from a Gmail MIME payload."""
+    plain, html = [], []
+
+    def visit(part):
+        mime = (part.get("mimeType") or "").lower()
+        body = part.get("body") or {}
+        data = _decode_body(body.get("data", ""))
+        if mime == "text/plain" and data:
+            plain.append(data)
+        elif mime == "text/html" and data:
+            html.append(data)
+        for child in part.get("parts", []) or []:
+            visit(child)
+
+    visit(payload or {})
+    return "\n".join(plain), "\n".join(html)
+
+
+def fetch_job_alert_messages(credentials, max_results: int = 60) -> list[dict]:
+    """Fetch recent job-alert emails only; caller must scope storage by user_id."""
+    service = build("gmail", "v1", credentials=credentials, cache_discovery=False)
+    query = (
+        "newer_than:45d "
+        "{from:(linkedin.com) from:(naukri.com) from:(foundit.in) "
+        "from:(monsterindia.com) from:(internshala.com)}"
+    )
+    listing = service.users().messages().list(
+        userId="me", q=query, maxResults=max_results
+    ).execute()
+    results = []
+    for item in listing.get("messages", []) or []:
+        message = service.users().messages().get(
+            userId="me", id=item["id"], format="full"
+        ).execute()
+        payload = message.get("payload", {}) or {}
+        headers = {
+            (h.get("name") or "").lower(): h.get("value", "")
+            for h in payload.get("headers", []) or []
+        }
+        plain, html = _collect_parts(payload)
+        results.append({
+            "id": message.get("id", item["id"]),
+            "sender": headers.get("from", "")[:320],
+            "subject": headers.get("subject", "")[:998],
+            "snippet": message.get("snippet", "")[:4000],
+            "plain_body": plain[:50000],
+            "html_body": html[:100000],
+            "internal_date": message.get("internalDate"),
+        })
+    return results
