@@ -9,6 +9,7 @@ from typing import List, Dict
 from bs4 import BeautifulSoup
 
 import config
+import re
 from scrapers.base import http_get, make_job
 
 PORTAL = "internshala"
@@ -25,7 +26,9 @@ def scrape(search_terms=None, locations=None) -> List[Dict]:
     jobs: List[Dict] = []
     keywords = search_terms if search_terms is not None else config.SEARCH_KEYWORDS
     for kw in keywords[:6]:
-        slug = kw.replace(" ", "-")
+        slug = re.sub(r"[^a-z0-9-]+", "-", str(kw).casefold()).strip("-")
+        if not slug:
+            continue
         soup = BeautifulSoup(http_get(f"{BASE}/internships/{slug}-internship").text, "html.parser")
         for card in soup.select(SELECTORS["card"]):
             title = card.select_one(SELECTORS["title"])
