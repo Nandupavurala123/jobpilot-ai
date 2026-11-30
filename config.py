@@ -105,7 +105,7 @@ LLM_MAX_RETRIES = _int("LLM_MAX_RETRIES", 4)
 LLM_BACKOFF_START = _float("LLM_BACKOFF_START", 5.0)  # 5 -> 10 -> 20 -> 40 s
 
 # ---------- scraping ----------
-SEARCH_KEYWORDS = _csv("SEARCH_KEYWORDS", "python,machine learning,data,ai,qa automation")
+SEARCH_KEYWORDS = _csv("SEARCH_KEYWORDS", "python,machine learning,data,ai,qa automation,software developer,technical support,it support,cloud engineer,devops,cybersecurity,web developer,database developer,sales,bpo,process associate,business associate,non voice")
 LOCATION_FILTER = _csv("LOCATION_FILTER", "")          # empty = no location filter
 ENABLE_PLAYWRIGHT_SCRAPER = _str("ENABLE_PLAYWRIGHT_SCRAPER", "false").lower() == "true"
 MAX_JOBS_PER_PORTAL = _int("MAX_JOBS_PER_PORTAL", 60)
