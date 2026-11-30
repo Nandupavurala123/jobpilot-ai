@@ -89,7 +89,15 @@ def create_app(public_mode: bool | None = None) -> Flask:
         def public_home():
             if current_user.is_authenticated:
                 return render_template("index.html")
-            return redirect(url_for("auth.login"))
+            return render_template("public_home.html")
+
+        @app.route("/privacy")
+        def privacy_policy():
+            return render_template("privacy.html")
+
+        @app.route("/terms")
+        def terms_of_service():
+            return render_template("terms.html")
 
         @app.route("/api/overview")
         @login_required
