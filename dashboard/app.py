@@ -37,8 +37,8 @@ def _public_report(user_id: int) -> str:
     ) or "<tr><td colspan='4'>No jobs collected yet.</td></tr>"
     return """<!doctype html><html><head><meta charset='utf-8'>
     <title>JobPilot AI daily report</title><style>
-    body{font:14px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#172033}
-    table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+    body{{font:14px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#172033}}
+    table{{width:100%;border-collapse:collapse}}td,th{{padding:10px;border-bottom:1px solid #ddd;text-align:left}}
     </style></head><body><h1>JobPilot AI report</h1>
     <p>Generated: {} UTC · Your workspace only</p>
     <p>Collected opportunities: {} · Imported Gmail alerts: {}</p>
