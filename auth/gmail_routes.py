@@ -231,7 +231,6 @@ def sync():
                 jobs_added += 1
 
         score_user_jobs(current_user.id, score_ids)
-        connection.encrypted_credentials = connection.encrypted_credentials
         auth_db.session.add(AgentEvent(
             user_id=current_user.id,
             event_type="gmail_sync",
