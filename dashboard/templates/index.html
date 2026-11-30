@@ -165,14 +165,14 @@ iframe{width:100%;height:780px;border:0;border-radius:12px;background:white}
     <div class="section-head"><div><h2>Job explorer</h2><p>Browse opportunities collected and evaluated by your agent</p></div><span class="pill" id="job-count">Loading</span></div>
     <div class="toolbar">
       <input id="job-search" placeholder="Search job title or company..." aria-label="Search jobs">
-      <select id="f-status"><option value="">All statuses</option><option value="new">New</option><option value="applied">Applied</option><option value="email_sent">Email sent</option><option value="failed">Failed</option><option value="manual_required">Manual required</option><option value="rejected">Rejected</option></select>
+      <select id="f-status"><option value="">All statuses</option><option value="new">New</option><option value="approval_required">Saved for review</option><option value="applied">Applied</option><option value="email_sent">Email sent</option><option value="failed">Failed</option><option value="manual_required">Manual required</option><option value="rejected">Rejected</option></select>
       <select id="f-portal"><option value="">All portals</option></select>
     </div>
     <div class="card table-wrap"><table><thead><tr><th>AI score</th><th>Opportunity</th><th>Portal</th><th>Status</th><th>Applied date</th><th>AI insight</th><th>Actions</th></tr></thead><tbody id="jobs-body"><tr><td colspan="6" class="empty">Loading jobs...</td></tr></tbody></table></div>
   </section>
 
   <section id="emails" class="section">
-    <div class="section-head"><div><h2>Email activity</h2><p>Outreach records and email previews from your agent</p></div></div>
+    <div class="section-head"><div><h2>Email activity</h2><p>Job-alert emails imported from your connected Gmail inbox</p></div></div>
     <div class="card table-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Recipient</th><th>Message</th><th>Status</th></tr></thead><tbody id="emails-body"></tbody></table></div>
   </section>
 
@@ -264,7 +264,7 @@ function renderJobs(){
  const rows=allJobs.filter(r=>(!status||r.status===status)&&(!portal||r.portal===portal)&&(!q||[r.job_title,r.company,r.portal,r.reason].some(x=>String(x||"").toLowerCase().includes(q))));
  $("#job-count").textContent=rows.length+" opportunities";
  $("#jobs-body").innerHTML=rows.length?rows.map(r=>`<tr>
- <td><span class="score">${esc(r.relevance_score??0)}</span></td>
+ <td><span class="score">${r.relevance_score==null?"—":esc(r.relevance_score)}</span></td>
  <td><div class="job-title">${esc(r.job_title)}</div><div class="company">${esc(String(r.company||"").replace(/Actively hiring/gi,"").trim())}</div></td>
  <td>${esc(r.portal)}</td>
  <td><span class="pill ${esc(r.status)}">${esc(String(r.status||"").replaceAll("_"," "))}</span></td>
