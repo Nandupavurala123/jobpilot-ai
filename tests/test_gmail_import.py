@@ -64,6 +64,7 @@ def test_alert_sender_classification():
     assert classify_alert_source("jobs-noreply@linkedin.com", "Jobs you may like") == "linkedin"
     assert classify_alert_source("alerts@naukri.com", "Recommended for you") == "naukri"
     assert classify_alert_source("no-reply@foundit.in", "New jobs") == "foundit"
+    assert classify_alert_source("recruiter@example.com", "Interview invitation") == "recruiter_reply"
 
 
 def test_gmail_messages_and_jobs_are_private_per_account(app):
