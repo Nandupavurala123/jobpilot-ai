@@ -51,16 +51,18 @@ def create_app(public_mode: bool | None = None) -> Flask:
 
     if public_mode:
         from auth.routes import auth_bp
-        from auth.setup import configure_auth, limiter
+        from auth.applications_routes import applications_bp
+        from auth.setup import configure_auth
 
         configure_auth(app)
         app.register_blueprint(auth_bp)
+        app.register_blueprint(applications_bp)
         from auth.gmail_routes import gmail_bp
         app.register_blueprint(gmail_bp)
 
         # Ensure all authentication tables exist for a fresh deployment.
         from auth.extensions import auth_db
-        from auth import models
+        from auth import models, application_models
 
         with app.app_context():
             auth_db.create_all()
