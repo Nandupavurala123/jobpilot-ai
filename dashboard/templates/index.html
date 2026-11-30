@@ -171,6 +171,7 @@ iframe{width:100%;height:780px;border:0;border-radius:12px;background:white}
     <div class="toolbar">
       <input id="job-search" placeholder="Search job title or company..." aria-label="Search jobs">
       <select id="f-status"><option value="">All statuses</option><option value="new">New</option><option value="approval_required">Saved for review</option><option value="applied">Applied</option><option value="email_sent">Email sent</option><option value="failed">Failed</option><option value="manual_required">Manual required</option><option value="rejected">Rejected</option></select>
+      <select id="f-category"><option value="">All role categories</option><option value="primary">Primary</option><option value="alternative">Alternative</option><option value="senior">Senior</option><option value="other">Other</option></select>
       <select id="f-portal"><option value="">All portals</option></select>
     </div>
     <div class="card table-wrap"><table><thead><tr><th>AI score</th><th>Opportunity</th><th>Portal</th><th>Status</th><th>Applied date</th><th>AI insight</th><th>Actions</th></tr></thead><tbody id="jobs-body"><tr><td colspan="6" class="empty">Loading jobs...</td></tr></tbody></table></div>
@@ -265,8 +266,8 @@ async function loadJobs(){
  renderJobs();
 }
 function renderJobs(){
- const status=$("#f-status").value,portal=$("#f-portal").value,q=$("#job-search").value.toLowerCase().trim();
- const rows=allJobs.filter(r=>(!status||r.status===status)&&(!portal||r.portal===portal)&&(!q||[r.job_title,r.company,r.portal,r.reason].some(x=>String(x||"").toLowerCase().includes(q))));
+ const status=$("#f-status").value,portal=$("#f-portal").value,category=$("#f-category").value,q=$("#job-search").value.toLowerCase().trim();
+ const rows=allJobs.filter(r=>(!status||r.status===status)&&(!portal||r.portal===portal)&&(!category||r.role_category===category)&&(!q||[r.job_title,r.company,r.portal,r.reason].some(x=>String(x||"").toLowerCase().includes(q))));
  $("#job-count").textContent=rows.length+" opportunities";
  $("#jobs-body").innerHTML=rows.length?rows.map(r=>`<tr>
  <td><span class="score">${r.relevance_score==null?"—":esc(r.relevance_score)}</span></td>
@@ -305,7 +306,7 @@ function show(name){
  loadCurrent();
 }
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
-["f-status","f-portal"].forEach(id=>$("#"+id).addEventListener("change",renderJobs));
+["f-status","f-portal","f-category"].forEach(id=>$("#"+id).addEventListener("change",renderJobs));
 $("#job-search").addEventListener("input",renderJobs);
 $("#refresh").addEventListener("click",loadCurrent);
 $("#theme").addEventListener("click",()=>{
