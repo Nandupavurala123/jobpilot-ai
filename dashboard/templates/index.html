@@ -168,7 +168,7 @@ iframe{width:100%;height:780px;border:0;border-radius:12px;background:white}
       <select id="f-status"><option value="">All statuses</option><option value="new">New</option><option value="applied">Applied</option><option value="email_sent">Email sent</option><option value="failed">Failed</option><option value="manual_required">Manual required</option><option value="rejected">Rejected</option></select>
       <select id="f-portal"><option value="">All portals</option></select>
     </div>
-    <div class="card table-wrap"><table><thead><tr><th>AI score</th><th>Opportunity</th><th>Portal</th><th>Status</th><th>Applied date</th><th>AI insight</th></tr></thead><tbody id="jobs-body"><tr><td colspan="6" class="empty">Loading jobs...</td></tr></tbody></table></div>
+    <div class="card table-wrap"><table><thead><tr><th>AI score</th><th>Opportunity</th><th>Portal</th><th>Status</th><th>Applied date</th><th>AI insight</th><th>Actions</th></tr></thead><tbody id="jobs-body"><tr><td colspan="6" class="empty">Loading jobs...</td></tr></tbody></table></div>
   </section>
 
   <section id="emails" class="section">
@@ -269,7 +269,10 @@ function renderJobs(){
  <td>${esc(r.portal)}</td>
  <td><span class="pill ${esc(r.status)}">${esc(String(r.status||"").replaceAll("_"," "))}</span></td>
  <td>${esc(r.applied_date||"—")}</td><td>${esc(r.reason||"—")}</td>
- </tr>`).join(""):'<tr><td colspan="6" class="empty">No matching jobs found.</td></tr>';
+ <td><a class="btn" href="${esc(r.job_url||"#")}" target="_blank" rel="noopener noreferrer">Open</a>
+ <form method="POST" action="/agent/jobs/${Number(r.id)}/save" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Save</button></form>
+ <form method="POST" action="/agent/jobs/${Number(r.id)}/approve-and-apply" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Approve & Apply</button></form></td>
+ </tr>`).join(""):'<tr><td colspan="7" class="empty">No matching jobs found.</td></tr>';
 }
 async function loadEmails(){
  const rows=await api("/api/emails");
