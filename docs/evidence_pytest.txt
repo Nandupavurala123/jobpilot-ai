@@ -1,0 +1,26 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/claude/job_agent
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collecting ... collected 17 items
+
+tests/test_agent.py::TestFilter::test_blacklist_whole_word_only PASSED   [  5%]
+tests/test_agent.py::TestFilter::test_senior_and_years PASSED            [ 11%]
+tests/test_agent.py::TestFilter::test_whitelist PASSED                   [ 17%]
+tests/test_agent.py::TestDatabase::test_all_required_tables_exist PASSED [ 23%]
+tests/test_agent.py::TestDatabase::test_drip_contact_added_once PASSED   [ 29%]
+tests/test_agent.py::TestDatabase::test_hash_stable_and_trailing_slash PASSED [ 35%]
+tests/test_agent.py::TestDatabase::test_stats_accumulate PASSED          [ 41%]
+tests/test_agent.py::TestDatabase::test_unique_constraint_blocks_duplicates PASSED [ 47%]
+tests/test_agent.py::TestLLMHelpers::test_extract_json_rejects_garbage PASSED [ 52%]
+tests/test_agent.py::TestLLMHelpers::test_extract_json_strips_fences PASSED [ 58%]
+tests/test_agent.py::TestLLMHelpers::test_heuristic_prefers_fresher_ai_role PASSED [ 64%]
+tests/test_agent.py::TestInbox::test_classification PASSED               [ 70%]
+tests/test_agent.py::TestGraph::test_full_dry_run_then_second_run_has_no_new_jobs PASSED [ 76%]
+tests/test_agent.py::TestGraph::test_no_real_email_in_dry_run PASSED     [ 82%]
+tests/test_agent.py::TestGraph::test_node_crash_does_not_stop_pipeline PASSED [ 88%]
+tests/test_agent.py::TestGraph::test_routing_functions PASSED            [ 94%]
+tests/test_agent.py::TestDashboardAPI::test_endpoints PASSED             [100%]
+
+============================== 17 passed in 4.44s ==============================

@@ -1,16 +1,17 @@
-"""dashboard/app.py - Flask dashboard + REST API (the UI loads everything via AJAX).
+"""JobPilot AI dashboard with isolated public authentication mode."""
 
-Views: Overview, Jobs, Emails, Logs, Report. Data comes straight from SQLite.
-Run it with:  python main.py --dashboard   (dry-run data)   or add --live.
-"""
 import json
+import os
 
-from flask import Flask, Response, jsonify, render_template, request
+from flask import (
+    Flask, Response, abort, jsonify, redirect,
+    render_template, request, url_for
+)
 
 import config
 from database import db_manager as db
 
-try:                                   # optional dependency
+try:
     from flask_cors import CORS
 except ImportError:
     CORS = None
@@ -22,15 +23,66 @@ def _is_dry() -> bool:
 
 def _latest_report() -> str:
     pattern = "report_*_dryrun.html" if _is_dry() else "report_*.html"
-    files = sorted(config.REPORT_DIR.glob(pattern), key=lambda p: p.stat().st_mtime, reverse=True)
-    files = [f for f in files if _is_dry() or not f.name.endswith("_dryrun.html")]
-    return files[0].read_text(encoding="utf-8") if files else "<p>No report generated yet.</p>"
+    files = sorted(
+        config.REPORT_DIR.glob(pattern),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    files = [
+        f for f in files
+        if _is_dry() or not f.name.endswith("_dryrun.html")
+    ]
+    return (
+        files[0].read_text(encoding="utf-8")
+        if files else "<p>No report generated yet.</p>"
+    )
 
 
-def create_app() -> Flask:
+def create_app(public_mode: bool | None = None) -> Flask:
     app = Flask(__name__)
+
+    if public_mode is None:
+        public_mode = (
+            os.getenv("JOBPILOT_PUBLIC_MODE", "false").lower()
+            in {"1", "true", "yes"}
+        )
+
+    app.config["JOBPILOT_PUBLIC_MODE"] = public_mode
+
+    if public_mode:
+        from auth.routes import auth_bp
+        from auth.setup import configure_auth, limiter
+
+        configure_auth(app)
+        app.register_blueprint(auth_bp)
+        from auth.gmail_routes import gmail_bp
+        app.register_blueprint(gmail_bp)
+
+        @app.route("/")
+        def public_home():
+            from flask_login import current_user
+
+            if current_user.is_authenticated:
+                return redirect(url_for("auth.account"))
+
+            return redirect(url_for("auth.login"))
+
+        # Never expose shared legacy SQLite data to public accounts.
+        @app.route("/api/<path:unused>", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+        @app.route("/report/<path:unused>", methods=["GET"])
+        def blocked_legacy_data(unused):
+            abort(404)
+
+        @app.route("/report", methods=["GET"])
+        def blocked_legacy_report():
+            abort(404)
+
+        return app
+
+    # Local standalone mode: preserve the existing dashboard.
     if CORS:
         CORS(app)
+
     db.init_db()
 
     @app.route("/")
@@ -42,7 +94,9 @@ def create_app() -> Flask:
         data = db.get_overview()
         data["dry_run"] = _is_dry()
         mem = db.get_recent_memories(1)
-        data["last_run_summary"] = mem[0]["summary"] if mem else "No runs yet"
+        data["last_run_summary"] = (
+            mem[0]["summary"] if mem else "No runs yet"
+        )
         return jsonify(data)
 
     @app.route("/api/trend")
@@ -51,17 +105,24 @@ def create_app() -> Flask:
 
     @app.route("/api/jobs")
     def jobs():
-        rows = db.get_jobs(limit=int(request.args.get("limit", 300)),
-                           status=request.args.get("status") or None,
-                           portal=request.args.get("portal") or None)
-        for r in rows:
+        rows = db.get_jobs(
+            limit=int(request.args.get("limit", 300)),
+            status=request.args.get("status") or None,
+            portal=request.args.get("portal") or None,
+        )
+
+        for row in rows:
             try:
-                meta = json.loads(r.get("notes") or "{}")
-            except ValueError:
+                meta = json.loads(row.get("notes") or "{}")
+            except (ValueError, TypeError):
                 meta = {}
-            r["reason"] = meta.get("reason") or (r.get("notes") or "")
-            r["scored_by"] = meta.get("scored_by", "")
-            r.pop("job_description", None)
+
+            row["reason"] = (
+                meta.get("reason") or row.get("notes") or ""
+            )
+            row["scored_by"] = meta.get("scored_by", "")
+            row.pop("job_description", None)
+
         return jsonify(rows)
 
     @app.route("/api/emails")
@@ -71,7 +132,10 @@ def create_app() -> Flask:
     @app.route("/api/logs")
     def logs():
         path = config.LOG_DIR / "agent.log"
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines() if path.exists() else []
+        lines = (
+            path.read_text(encoding="utf-8", errors="replace").splitlines()
+            if path.exists() else []
+        )
         return jsonify(lines[-int(request.args.get("lines", 200)):])
 
     @app.route("/report/latest")
@@ -82,4 +146,8 @@ def create_app() -> Flask:
 
 
 if __name__ == "__main__":
-    create_app().run(host="127.0.0.1", port=config.DASHBOARD_PORT, debug=False)
+    create_app().run(
+        host="127.0.0.1",
+        port=config.DASHBOARD_PORT,
+        debug=False,
+    )

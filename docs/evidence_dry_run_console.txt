@@ -1,0 +1,70 @@
+2026-11-25 16:48:40,332 | INFO     | job_agent.main | === pipeline start | mode=DRY-RUN | db=job_agent_dryrun.db ===
+2026-11-25 16:48:40,333 | INFO     | job_agent.graph | graph compiled using engine: minigraph (LangGraph not installed)
+2026-11-25 16:48:40,333 | INFO     | job_agent.load_memory | loaded 0 past session summaries
+2026-11-25 16:48:40,333 | INFO     | job_agent.graph | node load_memory  done in 0.0s
+2026-11-25 16:48:40,581 | WARNING  | job_agent.scrapers | scraper remoteok        FAILED: ProxyError: HTTPSConnectionPool(host='remoteok.com', port=443): Max retries exceeded with url: /api (Caused by ProxyError('Unable to
+2026-11-25 16:48:40,615 | WARNING  | job_agent.scrapers | scraper weworkremotely  FAILED: ProxyError: HTTPSConnectionPool(host='weworkremotely.com', port=443): Max retries exceeded with url: /categories/remote-programming-
+2026-11-25 16:48:40,649 | WARNING  | job_agent.scrapers | scraper internshala     FAILED: ProxyError: HTTPSConnectionPool(host='internshala.com', port=443): Max retries exceeded with url: /internships/python-internship (Ca
+2026-11-25 16:48:40,650 | INFO     | job_agent.scrapers | scraper playwright      -> 0 jobs
+2026-11-25 16:48:40,650 | WARNING  | job_agent.scrape | no live jobs - loaded 16 SAMPLE jobs for the dry-run
+2026-11-25 16:48:40,650 | INFO     | job_agent.scrape | total scraped: 16
+2026-11-25 16:48:40,650 | INFO     | job_agent.graph | node scrape       done in 0.3s
+2026-11-25 16:48:40,665 | INFO     | job_agent.filter | rejected Senior Machine Learning Engineer       (senior_title:senior)
+2026-11-25 16:48:40,667 | INFO     | job_agent.filter | rejected PHP Developer                          (blacklist:php)
+2026-11-25 16:48:40,669 | INFO     | job_agent.filter | rejected Lead Data Scientist                    (senior_title:lead)
+2026-11-25 16:48:40,671 | INFO     | job_agent.filter | rejected Sales Executive                        (blacklist:sales)
+2026-11-25 16:48:40,679 | INFO     | job_agent.filter | rejected Java Backend Developer                 (blacklist:java)
+2026-11-25 16:48:40,684 | INFO     | job_agent.filter | rejected Data Science Associate                 (years_required:5)
+2026-11-25 16:48:40,690 | INFO     | job_agent.filter | rejected Marketing Manager                      (not_in_whitelist)
+2026-11-25 16:48:40,693 | INFO     | job_agent.filter | filter: 16 scraped -> 8 new | rejections: {'duplicate_in_batch': 1, 'already_seen_before': 0, 'senior_title': 2, 'blacklist': 3, 'years_required': 1, 'not_in_whitelist': 1}
+2026-11-25 16:48:40,693 | INFO     | job_agent.graph | node filter       done in 0.0s
+2026-11-25 16:48:40,693 | INFO     | job_agent.score | LLM not available (GEMINI_API_KEY not set) - using heuristic scorer
+2026-11-25 16:48:40,715 | INFO     | job_agent.score | score  8.7  Machine Learning Intern            @ Acme AI Labs
+2026-11-25 16:48:40,715 | INFO     | job_agent.score | score  8.7  QA Automation Engineer (Fresher)   @ Brightpath Software
+2026-11-25 16:48:40,715 | INFO     | job_agent.score | score  8.7  AI Application Developer Trainee   @ Lumen Robotics
+2026-11-25 16:48:40,715 | INFO     | job_agent.score | score  8.7  Python Developer (0-2 years)       @ Cobalt Systems
+2026-11-25 16:48:40,715 | INFO     | job_agent.score | score  7.8  Junior Data Analyst                @ Northwind Analytics
+2026-11-25 16:48:40,715 | INFO     | job_agent.score | score  7.8  Generative AI Intern               @ Nimbus Labs
+2026-11-25 16:48:40,715 | INFO     | job_agent.score | score  7.8  Computer Vision Intern             @ Vertex Vision
+2026-11-25 16:48:40,715 | INFO     | job_agent.score | score  7.5  Data Analyst - Retail              @ Marlin Retail Tech
+2026-11-25 16:48:40,715 | INFO     | job_agent.score | selected 5 jobs (threshold 6.0, max 5)
+2026-11-25 16:48:40,715 | INFO     | job_agent.graph | node score        done in 0.0s
+2026-11-25 16:48:40,715 | INFO     | job_agent.apply | Machine Learning Intern            -> routed_to_email
+2026-11-25 16:48:40,717 | INFO     | job_agent.apply | QA Automation Engineer (Fresher)   -> applied
+2026-11-25 16:48:40,719 | INFO     | job_agent.apply | AI Application Developer Trainee   -> applied
+2026-11-25 16:48:40,719 | INFO     | job_agent.apply | Python Developer (0-2 years)       -> routed_to_email
+2026-11-25 16:48:40,719 | INFO     | job_agent.apply | Junior Data Analyst                -> routed_to_email
+2026-11-25 16:48:40,719 | INFO     | job_agent.apply | apply: 2 applied, 0 failed, 3 routed to email
+2026-11-25 16:48:40,719 | INFO     | job_agent.graph | node apply        done in 0.0s
+2026-11-25 16:48:40,726 | INFO     | job_agent.email | email dry_run  -> hr@acme-ai-labs.example          (pattern, text by template)
+2026-11-25 16:48:40,733 | INFO     | job_agent.email | email dry_run  -> hr@cobalt-systems.example        (pattern, text by template)
+2026-11-25 16:48:40,740 | INFO     | job_agent.email | email dry_run  -> hr@northwind-analytics.example   (pattern, text by template)
+2026-11-25 16:48:40,740 | INFO     | job_agent.graph | node email        done in 0.0s
+2026-11-25 16:48:40,746 | INFO     | job_agent.hr_drip | drip: 10 new contacts imported, 5 in today's batch
+2026-11-25 16:48:40,749 | INFO     | job_agent.hr_drip | drip dry_run  -> priya.sharma@talentdemo.example
+2026-11-25 16:48:40,752 | INFO     | job_agent.hr_drip | drip dry_run  -> rahul.verma@infrasample.example
+2026-11-25 16:48:40,755 | INFO     | job_agent.hr_drip | drip dry_run  -> anita.rao@datanest.example
+2026-11-25 16:48:40,757 | INFO     | job_agent.hr_drip | drip dry_run  -> kiran.kumar@cloudleaf.example
+2026-11-25 16:48:40,759 | INFO     | job_agent.hr_drip | drip dry_run  -> sneha.reddy@visionworks.example
+2026-11-25 16:48:40,760 | INFO     | job_agent.graph | node hr_drip      done in 0.0s
+2026-11-25 16:48:40,762 | INFO     | job_agent.save_memory | memory saved: 16 scraped, 8 new, 2 applied, 3 emailed, 5 drip, 0 failed [dry-run] (pruned 0 old rows)
+2026-11-25 16:48:40,762 | INFO     | job_agent.graph | node save_memory  done in 0.0s
+2026-11-25 16:48:40,765 | INFO     | job_agent.report | report email: dry_run 
+2026-11-25 16:48:40,765 | INFO     | job_agent.report | HTML report saved to /home/claude/job_agent/outputs/reports/report_2026-11-25_dryrun.html
+2026-11-25 16:48:40,766 | INFO     | job_agent.graph | node report       done in 0.0s
+2026-11-25 16:48:40,766 | INFO     | job_agent.main | === pipeline finished in 0.4s ===
+
+================================================================
+ RUN SUMMARY  (DRY-RUN)  2026-11-25
+================================================================
+ Scraped           : 16
+ New after filter  : 8
+ Applied           : 2
+ Emailed           : 3
+ HR drip           : 5
+ Failed            : 0
+ Scoring engine    : heuristic
+ Run time          : 0.4s
+ Report            : /home/claude/job_agent/outputs/reports/report_2026-11-25_dryrun.html
+ NOTE: Live portals returned 0 jobs; used offline SAMPLE jobs (dry-run only).
+================================================================

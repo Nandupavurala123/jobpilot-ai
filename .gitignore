@@ -25,3 +25,7 @@ outputs/
 !.vscode/extensions.json
 # Local backups
 *.bak-*
+instance/
+
+# Never publish local editor configuration
+.vscode/

@@ -17,3 +17,16 @@ python-dotenv>=1.0
 colorlog>=6.7
 pytz>=2024.1
 pytest>=8.0
+
+# Public multi-user authentication and database
+Flask-Login>=0.6.3
+Flask-WTF>=1.2
+Flask-SQLAlchemy>=3.1
+Flask-Migrate>=4.0
+argon2-cffi>=23.1
+Flask-Limiter>=3.8
+psycopg[binary]>=3.2
+google-api-python-client>=2.150.0
+google-auth>=2.35.0
+google-auth-oauthlib>=1.2.1
+cryptography>=43.0.0

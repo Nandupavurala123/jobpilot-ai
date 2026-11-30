@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login | JobPilot AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080d19;color:#e8edf7;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}.card{width:100%;max-width:430px;background:#111a2b;border:1px solid #25334b;border-radius:18px;padding:34px;box-shadow:0 25px 80px #0006}.brand{font-size:12px;letter-spacing:2px;color:#7384a2;margin-bottom:25px}.logo{font-size:25px;font-weight:800;color:#8b9cff}.logo span{color:white}.sub{color:#9aa8bd;margin:9px 0 27px}label{display:block;font-size:13px;color:#cbd5e1;margin:17px 0 7px}input[type=email],input[type=password]{width:100%;padding:13px;background:#0b1322;border:1px solid #34435d;border-radius:9px;color:white;font-size:15px}input:focus{outline:2px solid #657cff;border-color:transparent}.remember{display:flex;align-items:center;gap:9px;margin-top:17px;color:#aab7cb;font-size:13px}.remember input{accent-color:#657cff}.remember label{margin:0}.remember input{width:auto}button{width:100%;margin-top:24px;padding:14px;border:0;border-radius:9px;background:#657cff;color:white;font-weight:700;font-size:15px;cursor:pointer}.bottom{text-align:center;color:#9aa8bd;font-size:14px;margin-top:23px}a{color:#9aaaff;text-decoration:none}.flash{padding:10px;background:#40202a;border-radius:8px;margin:12px 0;color:#ffb6c1;font-size:13px}.error{color:#ff9eaa;font-size:12px;margin-top:5px}
+</style>
+</head>
+<body>
+<main class="card">
+<div class="brand">JOBPILOT AI</div>
+<div class="logo">Welcome <span>back.</span></div>
+<p class="sub">Log in to continue your job search.</p>
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for category, message in messages %}<div class="flash">{{ message }}</div>{% endfor %}
+{% endwith %}
+<form method="POST">
+{{ form.hidden_tag() }}
+<label for="email">Email address</label>
+{{ form.email(placeholder="you@example.com", autocomplete="email") }}
+{% for error in form.email.errors %}<div class="error">{{ error }}</div>{% endfor %}
+<label for="password">Password</label>
+{{ form.password(placeholder="Your password", autocomplete="current-password") }}
+{% for error in form.password.errors %}<div class="error">{{ error }}</div>{% endfor %}
+<div class="remember">{{ form.remember() }}<label for="remember">Remember me</label></div>
+<button type="submit">Log in →</button>
+</form>
+<div class="bottom">New to JobPilot AI? <a href="{{ url_for('auth.register') }}">Create an account</a></div>
+</main>
+</body>
+</html>
