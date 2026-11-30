@@ -16,7 +16,8 @@ from sqlalchemy.exc import IntegrityError
 
 from auth.extensions import auth_db
 from auth.forms import LoginForm, RegisterForm
-from auth.models import User
+from auth.models import User, GmailConnection
+from auth.mail_models import UserProfile, AgentEvent, UserJob
 from auth.setup import limiter
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
@@ -100,7 +101,57 @@ def login():
 @auth_bp.route("/account")
 @login_required
 def account():
-    return render_template("auth/account.html")
+    profile = UserProfile.query.filter_by(user_id=current_user.id).first()
+    if profile is None:
+        profile = UserProfile(user_id=current_user.id)
+        auth_db.session.add(profile)
+        auth_db.session.commit()
+    gmail_connection = GmailConnection.query.filter_by(
+        user_id=current_user.id, is_active=True
+    ).first()
+    return render_template(
+        "auth/account.html",
+        profile=profile,
+        gmail_connection=gmail_connection,
+    )
+
+
+@auth_bp.route("/profile", methods=["POST"])
+@login_required
+def save_profile():
+    profile = UserProfile.query.filter_by(user_id=current_user.id).first()
+    if profile is None:
+        profile = UserProfile(user_id=current_user.id)
+        auth_db.session.add(profile)
+
+    full_name = (request.form.get("full_name") or "").strip()
+    skills = (request.form.get("skills") or "").strip()
+    locations = (request.form.get("preferred_locations") or "").strip()
+    try:
+        years = int(request.form.get("years_experience") or 0)
+    except (TypeError, ValueError):
+        years = -1
+
+    if len(full_name) > 160 or len(skills) > 2000 or len(locations) > 500 or not 0 <= years <= 50:
+        flash("Please check your profile details and try again.", "error")
+    else:
+        profile.full_name = full_name
+        profile.skills = skills
+        profile.preferred_locations = locations
+        profile.years_experience = years
+        auth_db.session.add(AgentEvent(
+            user_id=current_user.id,
+            event_type="profile",
+            message="Candidate profile updated; personalized matching refreshed.",
+        ))
+        auth_db.session.flush()
+        from auth.job_matching import score_user_jobs
+        ids = [row.id for row in UserJob.query.filter_by(user_id=current_user.id).all()]
+        score_user_jobs(current_user.id, ids)
+        auth_db.session.commit()
+        flash("Your profile was saved and job matching was refreshed.", "success")
+
+    return redirect(url_for("auth.account"))
 
 
 @auth_bp.route("/logout", methods=["POST"])
