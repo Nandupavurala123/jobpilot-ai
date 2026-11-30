@@ -121,10 +121,11 @@ def test_authenticated_user_lands_on_jobpilot_dashboard(app):
     assert b"Daily Report" in response.data
 
 
-def test_public_home_redirects_visitor_to_login(app):
+def test_public_home_is_available_without_login(app):
     response = app.test_client().get("/")
-    assert response.status_code == 302
-    assert "/auth/login" in response.headers["Location"]
+    assert response.status_code == 200
+    assert b"JobPilot AI" in response.data
+    assert b"Register" in response.data or b"Sign up" in response.data
 
 
 def test_dashboard_data_endpoints_are_authenticated_and_user_scoped(app):
