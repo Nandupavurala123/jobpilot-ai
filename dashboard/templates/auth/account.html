@@ -39,9 +39,14 @@ small{color:#98a6be;line-height:1.6}.divider{height:1px;background:#293751;margi
 </section>
 <section class="panel"><h2>Run job discovery</h2><p class="muted">Run the existing RemoteOK, We Work Remotely and Internshala scrapers. New results are saved only to your account and scored against your profile.</p><form method="POST" action="{{ url_for('agent.discover') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary" type="submit">✦ Discover and score jobs</button></form></section>
 <section class="panel"><h2>Candidate profile for AI matching</h2><p class="muted">Gemini compares collected jobs with these details. Keep your profile accurate; matching does not invent qualifications.</p>
-<form method="POST" action="{{ url_for('auth.save_profile') }}">
+<form method="POST" enctype="multipart/form-data" action="{{ url_for('auth.save_profile') }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <label for="full_name">Full name</label><input id="full_name" name="full_name" maxlength="160" value="{{ profile.full_name or '' }}">
+<label for="phone">Phone number</label><input id="phone" name="phone" maxlength="40" value="{{ profile.phone or '' }}" placeholder="Your contact number">
+<label for="resume">Resume PDF (maximum 5 MB)</label><input id="resume" name="resume" type="file" accept="application/pdf,.pdf">
+<small>{% if profile.resume_filename %}Current resume: {{ profile.resume_filename }}{% else %}Upload a resume before enabling supported-portal auto-apply.{% endif %}</small>
+<label style="display:flex;align-items:center;gap:9px;margin-top:18px"><input type="checkbox" name="auto_apply_enabled" style="width:auto" {% if profile.auto_apply_enabled %}checked{% endif %}> Enable approved auto-apply on supported portals</label>
+<small>Only supported portals can be submitted. Unsupported portals stay in your manual review queue. CAPTCHA, OTP and unexpected required questions are never bypassed.</small>
 <label for="skills">Skills (comma separated)</label><textarea id="skills" name="skills" maxlength="2000" placeholder="Python, SQL, Data Analysis, Machine Learning">{{ profile.skills or '' }}</textarea>
 <div class="row"><div><label for="preferred_locations">Preferred locations (comma separated)</label><input id="preferred_locations" name="preferred_locations" maxlength="500" value="{{ profile.preferred_locations or '' }}" placeholder="Hyderabad, Remote, India"></div><div><label for="years_experience">Years of experience</label><input id="years_experience" name="years_experience" type="number" min="0" max="50" value="{{ profile.years_experience or 0 }}"></div></div>
 <div class="actions"><button class="btn primary" type="submit">Save profile and refresh AI matches</button></div>
