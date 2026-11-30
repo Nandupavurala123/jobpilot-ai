@@ -97,7 +97,7 @@ def create_app(public_mode: bool | None = None) -> Flask:
             jobs = UserJob.query.filter_by(user_id=current_user.id).all()
             emails = GmailMessage.query.filter_by(user_id=current_user.id).all()
             sent_emails = GmailSentEmail.query.filter_by(user_id=current_user.id, status="sent").all()
-            today = datetime.now(timezone.utc).date()
+            today = config.now().date()
             today_jobs = [j for j in jobs if j.created_at and j.created_at.date() == today]
             applied = sum(1 for j in jobs if j.status == "applied")
             failed = sum(1 for j in jobs if j.status == "failed")
@@ -135,7 +135,7 @@ def create_app(public_mode: bool | None = None) -> Flask:
         def public_trend():
             days = max(1, min(30, int(request.args.get("days", 7))))
             rows = []
-            now = datetime.now(timezone.utc).date()
+            now = config.now().date()
             for offset in range(days - 1, -1, -1):
                 day = now - timedelta(days=offset)
                 jobs = UserJob.query.filter_by(user_id=current_user.id).all()
