@@ -127,7 +127,7 @@ git push -u origin main
 The deployed public mode keeps the original standalone agent available while adding account-isolated workspaces:
 
 - Sign up / sign in, then use the full Overview, Job Explorer, Email Activity, Agent Logs and Daily Report dashboard.
-- Each account can connect its own Gmail inbox through Google OAuth. JobPilot requests the Gmail **read-only** scope, encrypts refresh credentials before storage, and imports recent job-alert mail from LinkedIn, Naukri, Foundit/Monster India and Internshala.
+- Each account can connect its own Gmail inbox through Google OAuth. The initial connection requests **read-only** access, encrypts refresh credentials before storage, and imports recent job-alert mail from LinkedIn, Naukri, Foundit/Monster India and Internshala. A separate optional consent flow grants Gmail send scope only when the user requests HR outreach.
 - The mail importer extracts recognized job-detail links, stores messages and jobs under the signed-in account, and prevents duplicate imports.
 - Job Explorer can run the existing RemoteOK, We Work Remotely and Internshala scrapers through a tenant-safe LangGraph workflow. Gemini scores jobs against the user's own profile; a labelled heuristic fallback is used if Gemini is unavailable.
 - A Redis-locked daily scheduler runs Gmail sync and job discovery at `SCHEDULE_TIME` (default 09:00 Asia/Kolkata). Set `JOBPILOT_SCHEDULER_ENABLED=false` to disable it.
@@ -145,11 +145,11 @@ Configure these on the existing hosting service (never commit the values). Set t
 - `GOOGLE_REDIRECT_URI=https://<your-host>/auth/gmail/callback`
 - `GMAIL_TOKEN_ENCRYPTION_KEY` (a Fernet key generated with `Fernet.generate_key()`)
 
-Enable the Gmail API in the Google Cloud project and add the exact redirect URI above to the OAuth web client. Google OAuth consent-screen testing mode may require each test user's Gmail address to be added as a test user.
+Enable the Gmail API in the Google Cloud project and add the exact redirect URI above to the OAuth web client. Google OAuth consent-screen testing mode may require each test user's Gmail address to be added as a test user. The separate Gmail send scope may require additional Google verification before general public use.
 
 ### Operational limitations to verify
 
 - Gmail alert layouts and public job-board HTML selectors change over time; confirm the imported results against the source messages.
-- Gmail import is read-only; it does not send recruiter emails from a user's mailbox.
+- HR outreach is off by default. After a separate Gmail send-scope consent and explicit account opt-in, a user can find an MX-checked suggested HR contact (or enter a recipient), review the job and click Send. Messages include the user-owned resume, have duplicate and daily-send limits, and are recorded in that user's Email Activity. The scheduled worker does not send outreach automatically.
 - Live Playwright submission depends on Chromium being installed in the Render build environment and on the portal's current form. If the browser or form is unavailable, the job must be completed manually. Never treat a click as proof of a successful application; verify the portal confirmation.
 - The original standalone pipeline's SMTP/IMAP HR outreach and daily report flow remains available locally. The public multi-user worker does not run those legacy single-profile email-sending nodes against a shared mailbox.
