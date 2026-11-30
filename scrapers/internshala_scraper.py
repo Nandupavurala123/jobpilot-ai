@@ -21,9 +21,10 @@ SELECTORS = {
 }
 
 
-def scrape() -> List[Dict]:
+def scrape(search_terms=None, locations=None) -> List[Dict]:
     jobs: List[Dict] = []
-    for kw in config.SEARCH_KEYWORDS[:3]:
+    keywords = search_terms if search_terms is not None else config.SEARCH_KEYWORDS
+    for kw in keywords[:6]:
         slug = kw.replace(" ", "-")
         soup = BeautifulSoup(http_get(f"{BASE}/internships/{slug}-internship").text, "html.parser")
         for card in soup.select(SELECTORS["card"]):
@@ -33,9 +34,13 @@ def scrape() -> List[Dict]:
                 continue
             company = card.select_one(SELECTORS["company"])
             loc = card.select_one(SELECTORS["location"])
+            location_text = loc.get_text(strip=True) if loc else ""
+            places = [str(place).strip().casefold() for place in (locations or []) if str(place).strip()]
+            if places and not any(place in location_text.casefold() for place in places):
+                continue
             jobs.append(make_job(
                 title.get_text(strip=True), company.get_text(" ", strip=True).replace("Actively hiring", "").strip() if company else "",
-                loc.get_text(strip=True) if loc else "", BASE + link["href"], PORTAL,
+                location_text, BASE + link["href"], PORTAL,
                 card.get_text(" ", strip=True)))
             if len(jobs) >= config.MAX_JOBS_PER_PORTAL:
                 return jobs
