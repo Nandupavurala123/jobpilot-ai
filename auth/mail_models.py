@@ -76,6 +76,7 @@ class UserJob(auth_db.Model):
     company: Mapped[str] = mapped_column(String(200), default="Unknown")
     location: Mapped[str] = mapped_column(String(200), default="Not specified")
     portal: Mapped[str] = mapped_column(String(60), default="unknown")
+    hr_email: Mapped[str] = mapped_column(String(320), default="")
     description: Mapped[str] = mapped_column(Text, default="")
     relevance_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     ai_reason: Mapped[str] = mapped_column(Text, default="")
@@ -95,3 +96,25 @@ class AgentEvent(auth_db.Model):
     event_type: Mapped[str] = mapped_column(String(40), default="info")
     message: Mapped[str] = mapped_column(String(1000), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+
+class GmailSentEmail(auth_db.Model):
+    __tablename__ = "gmail_sent_emails"
+    __table_args__ = (
+        UniqueConstraint("user_id", "user_job_id", name="uq_user_sent_email_job"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_job_id: Mapped[int] = mapped_column(
+        ForeignKey("user_jobs.id", ondelete="CASCADE"), nullable=False
+    )
+    recipient: Mapped[str] = mapped_column(String(320), nullable=False)
+    subject: Mapped[str] = mapped_column(String(998), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    gmail_message_id: Mapped[str] = mapped_column(String(180), default="")
+    status: Mapped[str] = mapped_column(String(30), default="sent")
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
