@@ -102,6 +102,7 @@ def callback():
             user_id=current_user.id
         ).first()
 
+        was_send_enabled = bool(connection and connection.send_enabled)
         if connection is None:
             connection = GmailConnection(user_id=current_user.id)
 
@@ -113,7 +114,7 @@ def callback():
         connection.scopes = " ".join(granted_scopes)
         connection.is_active = True
         connection.send_enabled = bool(
-            include_send and GMAIL_SEND_SCOPE in granted_scopes
+            was_send_enabled and include_send and GMAIL_SEND_SCOPE in granted_scopes
         )
 
         auth_db.session.add(connection)
