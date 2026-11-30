@@ -112,7 +112,8 @@ def approve_and_apply(job_id):
         return redirect(url_for("public_home"))
 
     parsed = urlparse(job.job_url)
-    if not parsed.hostname or not parsed.hostname.endswith("internshala.com"):
+    host = (parsed.hostname or "").lower()
+    if host != "internshala.com" and not host.endswith(".internshala.com"):
         flash("The job URL does not match the supported Internshala portal.", "error")
         return redirect(url_for("public_home"))
 
