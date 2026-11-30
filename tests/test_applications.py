@@ -125,7 +125,7 @@ def test_public_home_is_available_without_login(app):
     response = app.test_client().get("/")
     assert response.status_code == 200
     assert b"JobPilot AI" in response.data
-    assert b"Register" in response.data or b"Sign up" in response.data
+    assert b"Create free account" in response.data
 
 
 def test_dashboard_data_endpoints_are_authenticated_and_user_scoped(app):
