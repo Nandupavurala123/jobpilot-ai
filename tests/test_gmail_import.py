@@ -182,3 +182,64 @@ def test_gmail_oauth_scopes_separate_read_and_send(monkeypatch):
     send_flow = gmail_service.create_oauth_flow(include_send=True)
     assert gmail_service.GMAIL_SEND_SCOPE not in read_flow.scopes
     assert gmail_service.GMAIL_SEND_SCOPE in send_flow.scopes
+
+
+
+def test_gmail_oauth_callback_starts_first_sync(monkeypatch, app):
+    from types import SimpleNamespace
+    from auth import gmail_routes
+    from auth.models import GmailConnection
+
+    client = login(app, "one@example.com")
+    with app.app_context():
+        user_id = User.query.filter_by(email="one@example.com").one().id
+
+    credentials = SimpleNamespace(
+        refresh_token="refresh-token",
+        scopes=["https://www.googleapis.com/auth/gmail.readonly"],
+    )
+
+    class FakeFlow:
+        def __init__(self):
+            self.credentials = credentials
+
+        def fetch_token(self, authorization_response):
+            assert "code=oauth-test-code" in authorization_response
+
+    monkeypatch.setattr(
+        gmail_routes, "create_oauth_flow",
+        lambda state=None, include_send=False: FakeFlow(),
+    )
+    monkeypatch.setattr(
+        gmail_routes, "get_gmail_profile",
+        lambda credentials: {"emailAddress": "one@gmail.com"},
+    )
+    monkeypatch.setattr(
+        gmail_routes, "encrypt_credentials",
+        lambda credentials: "encrypted-test-credentials",
+    )
+    sync_calls = []
+    monkeypatch.setattr(
+        "auth.gmail_sync.sync_user_gmail",
+        lambda uid: (
+            sync_calls.append(uid)
+            or {"connected": True, "emails_added": 4, "jobs_added": 7}
+        ),
+    )
+
+    with client.session_transaction() as session:
+        session["gmail_oauth_state"] = "csrf-state"
+        session["gmail_oauth_user_id"] = user_id
+        session["gmail_oauth_send"] = False
+
+    response = client.get(
+        "/auth/gmail/callback?state=csrf-state&code=oauth-test-code"
+    )
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/auth/account")
+    assert sync_calls == [user_id]
+
+    with app.app_context():
+        connection = GmailConnection.query.filter_by(user_id=user_id).one()
+        assert connection.gmail_address == "one@gmail.com"
+        assert connection.is_active is True
