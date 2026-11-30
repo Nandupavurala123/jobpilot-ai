@@ -127,18 +127,36 @@ def save_profile():
     full_name = (request.form.get("full_name") or "").strip()
     skills = (request.form.get("skills") or "").strip()
     locations = (request.form.get("preferred_locations") or "").strip()
+    phone = (request.form.get("phone") or "").strip()
+    upload = request.files.get("resume")
+    resume_data = None
+    resume_filename = ""
+    if upload and upload.filename:
+        resume_data = upload.read(5 * 1024 * 1024 + 1)
+        resume_filename = upload.filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1][:255]
     try:
         years = int(request.form.get("years_experience") or 0)
     except (TypeError, ValueError):
         years = -1
 
-    if len(full_name) > 160 or len(skills) > 2000 or len(locations) > 500 or not 0 <= years <= 50:
-        flash("Please check your profile details and try again.", "error")
+    invalid_resume = bool(resume_data is not None and (
+        len(resume_data) > 5 * 1024 * 1024 or not resume_data.startswith(b"%PDF-")
+    ))
+    if (
+        len(full_name) > 160 or len(phone) > 40 or len(skills) > 2000
+        or len(locations) > 500 or not 0 <= years <= 50 or invalid_resume
+    ):
+        flash("Check your profile details. Resume must be a valid PDF under 5 MB.", "error")
     else:
         profile.full_name = full_name
+        profile.phone = phone
         profile.skills = skills
         profile.preferred_locations = locations
         profile.years_experience = years
+        profile.auto_apply_enabled = request.form.get("auto_apply_enabled") == "on"
+        if resume_data is not None:
+            profile.resume_data = resume_data
+            profile.resume_filename = resume_filename
         auth_db.session.add(AgentEvent(
             user_id=current_user.id,
             event_type="profile",
