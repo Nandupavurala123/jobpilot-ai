@@ -81,19 +81,34 @@ response = client.post(
 print("PASS - Login" if response.status_code == 302
       else f"FAIL - Login: HTTP {response.status_code}")
 
-# Duplicate registration
-response = client.post(
-    "/auth/register",
-    data={
-        "csrf_token": get_csrf("/auth/register"),
-        "email": "demo@example.com",
-        "password": "SecureDemoPass123!",
-        "confirm_password": "SecureDemoPass123!",
-    },
-)
+# Duplicate registration using a separate logged-out session
+duplicate_client = app.test_client()
+duplicate_page = duplicate_client.get("/auth/register")
 
-print("PASS - Duplicate account rejected"
-      if b"already exists" in response.data
-      else f"CHECK - Duplicate registration: HTTP {response.status_code}")
+match = re.search(
+    r'name="csrf_token"[^>]*value="([^"]+)"',
+    duplicate_page.get_data(as_text=True),
+)
+duplicate_token = match.group(1) if match else None
+
+if duplicate_token:
+    response = duplicate_client.post(
+        "/auth/register",
+        data={
+            "csrf_token": duplicate_token,
+            "email": "demo@example.com",
+            "password": "SecureDemoPass123!",
+            "confirm_password": "SecureDemoPass123!",
+        },
+    )
+
+    print(
+        "PASS - Duplicate account rejected"
+        if response.status_code == 200
+        and b"already exists" in response.data
+        else f"FAIL - Duplicate registration: HTTP {response.status_code}"
+    )
+else:
+    print("FAIL - Could not obtain duplicate-registration CSRF token")
 
 print("\n========== TEST COMPLETE ==========")

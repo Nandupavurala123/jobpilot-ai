@@ -36,6 +36,16 @@ def configure_auth(app: Flask) -> None:
     if environment == "production" and len(secret_key) < 32:
         raise RuntimeError("Production SECRET_KEY is too short.")
 
+    rate_limit_storage = os.getenv(
+        "RATELIMIT_STORAGE_URI", ""
+    ).strip()
+
+    if environment == "production" and not rate_limit_storage:
+        raise RuntimeError(
+            "RATELIMIT_STORAGE_URI is required in production. "
+            "Configure a Redis connection."
+        )
+
     database_url = os.getenv("DATABASE_URL", "").strip()
 
     if database_url.startswith("postgres://"):
@@ -67,6 +77,7 @@ def configure_auth(app: Flask) -> None:
         REMEMBER_COOKIE_SECURE=(environment == "production"),
         WTF_CSRF_ENABLED=True,
         WTF_CSRF_TIME_LIMIT=3600,
+        RATELIMIT_STORAGE_URI=rate_limit_storage or "memory://",
     )
 
     auth_db.init_app(app)

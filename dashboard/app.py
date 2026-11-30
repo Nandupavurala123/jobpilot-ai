@@ -58,6 +58,13 @@ def create_app(public_mode: bool | None = None) -> Flask:
         from auth.gmail_routes import gmail_bp
         app.register_blueprint(gmail_bp)
 
+        # Ensure all authentication tables exist for a fresh deployment.
+        from auth.extensions import auth_db
+        from auth import models
+
+        with app.app_context():
+            auth_db.create_all()
+
         @app.route("/")
         def public_home():
             from flask_login import current_user
