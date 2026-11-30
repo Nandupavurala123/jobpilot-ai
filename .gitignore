@@ -1,0 +1,27 @@
+# secrets and personal data - NEVER commit
+.env
+user_profile.json
+data/resume.pdf
+data/hr_contacts.csv
+
+# environments / caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# runtime output
+data/*.db
+data/*.db-journal
+logs/
+outputs/
+
+# OS / editor
+.DS_Store
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/extensions.json
+# Local backups
+*.bak-*

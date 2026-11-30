@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobPilot AI | Control Center</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#0b1020; --panel:#121a2c; --panel2:#182238;
+  --text:#edf2ff; --muted:#8996b2; --line:#26334d;
+  --accent:#8b7cff; --accent2:#5b8cff;
+  --green:#35d6a0; --orange:#ffbd69; --red:#ff7185;
+}
+[data-theme="light"] {
+  color-scheme:light;
+  --bg:#f3f5fb; --panel:#fff; --panel2:#f6f7fc;
+  --text:#182039; --muted:#75809a; --line:#e5e9f2;
+  --accent:#6557df; --accent2:#4778e8;
+  --green:#079b70; --orange:#bd790d; --red:#d94c65;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{width:245px;background:var(--panel);border-right:1px solid var(--line);padding:25px 16px;display:flex;flex-direction:column;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:11px;padding:0 10px 30px}
+.brand-icon{width:39px;height:39px;border-radius:13px;background:linear-gradient(135deg,#8b7cff,#4d8dff);display:grid;place-items:center;font-size:21px;color:white;font-weight:800;box-shadow:0 8px 24px #695bdb55}
+.brand-name{font-size:17px;font-weight:800;letter-spacing:-.5px}
+.brand-sub{font-size:10px;color:var(--muted);margin-top:2px;letter-spacing:1.5px}
+.nav-label{font-size:10px;color:var(--muted);letter-spacing:1.5px;font-weight:700;padding:8px 12px 10px}
+nav{display:grid;gap:6px}
+nav button{border:0;background:transparent;color:var(--muted);padding:12px;border-radius:11px;text-align:left;display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;transition:.2s}
+nav button:hover{background:var(--panel2);color:var(--text)}
+nav button.active{background:linear-gradient(100deg,#7565ed33,#5c83ed18);color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+.nav-icon{width:20px;text-align:center;font-size:16px}
+.side-bottom{margin-top:auto}
+.side-note{padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:13px;font-size:11px;color:var(--muted);line-height:1.6}
+.side-note strong{color:var(--text);display:block;font-size:12px;margin-bottom:4px}
+.main{flex:1;min-width:0;padding:28px clamp(18px,3vw,42px);max-width:1600px;margin:0 auto;width:100%}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:27px;flex-wrap:wrap}
+.eyebrow{font-size:10px;color:var(--accent);letter-spacing:2px;font-weight:800;text-transform:uppercase;margin-bottom:7px}
+h1{font-size:25px;letter-spacing:-.8px;margin:0}
+.subtitle{font-size:12px;color:var(--muted);margin-top:6px}
+.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.mode{padding:7px 11px;border-radius:30px;background:#ffbd6920;color:var(--orange);border:1px solid #ffbd6944;font-size:10px;font-weight:800;letter-spacing:.8px}
+.mode.live{background:#35d6a018;color:var(--green);border-color:#35d6a044}
+.btn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 12px;font-size:12px;font-weight:600}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:white}
+.section{display:none}.section.active{display:block}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:27px 0 14px;flex-wrap:wrap}
+.section-head h2{font-size:15px;margin:0}
+.section-head p{font-size:11px;color:var(--muted);margin:5px 0 0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}
+.metric{position:relative;overflow:hidden;transition:transform .2s,border-color .2s}
+.metric:hover{transform:translateY(-3px);border-color:var(--accent)}
+.metric-top{display:flex;justify-content:space-between;align-items:center}
+.metric-label{font-size:11px;color:var(--muted);font-weight:600}
+.metric-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:17px;background:#8b7cff20}
+.metric-value{font-size:29px;font-weight:800;letter-spacing:-1px;margin:15px 0 4px;font-variant-numeric:tabular-nums}
+.metric-foot{font-size:10px;color:var(--muted)}
+.metric-glow{position:absolute;width:90px;height:90px;border-radius:50%;right:-35px;bottom:-55px;background:var(--accent);opacity:.08;filter:blur(15px)}
+.purple{color:#a99cff}.blue{color:#7eafff}.green{color:var(--green)}.orange{color:var(--orange)}.red{color:var(--red)}
+.two-col{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);gap:14px;margin-top:15px}
+.panel-title{font-size:13px;font-weight:750}
+.panel-sub{font-size:10px;color:var(--muted);margin-top:5px}
+#chart{margin-top:18px;min-height:190px}
+#chart svg{width:100%;height:auto;overflow:visible}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:10px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:3px;margin-right:5px}
+.status-list{display:grid;gap:14px;margin-top:20px}
+.status-line{display:grid;grid-template-columns:100px 1fr 35px;gap:8px;align-items:center;font-size:11px}
+.status-name{color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.track{height:7px;border-radius:10px;background:var(--panel2);overflow:hidden}
+.fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.status-count{text-align:right;font-weight:700}
+.summary{margin-top:14px;line-height:1.6;font-size:12px;color:var(--muted)}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+input,select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:12px;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+input{min-width:190px;flex:1}
+.table-wrap{overflow:auto;padding:0}
+table{width:100%;border-collapse:collapse;font-size:11px;min-width:720px}
+th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.7px;background:var(--panel2);position:sticky;top:0}
+tbody tr:hover{background:var(--panel2)}
+td{line-height:1.5}
+.job-title{font-weight:700;color:var(--text);max-width:230px}
+.company{color:var(--muted);margin-top:3px}
+.pill{display:inline-block;padding:4px 8px;border-radius:30px;background:var(--panel2);color:var(--muted);font-size:9px;font-weight:750;white-space:nowrap}
+.pill.applied,.pill.sent,.pill.email_sent{background:#35d6a020;color:var(--green)}
+.pill.failed{background:#ff718520;color:var(--red)}
+.pill.manual_required,.pill.dry_run{background:#ffbd6920;color:var(--orange)}
+.score{font-weight:800;color:var(--green)}
+.empty{text-align:center;color:var(--muted);padding:35px}
+pre{white-space:pre-wrap;overflow:auto;max-height:650px;font-size:11px;line-height:1.7;color:var(--muted)}
+iframe{width:100%;height:780px;border:0;border-radius:12px;background:white}
+.footer{text-align:center;color:var(--muted);font-size:10px;margin:28px 0 5px}
+.hidden{display:none!important}
+.error{color:var(--red);font-size:12px;padding:12px}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar{width:205px}.two-col{grid-template-columns:1fr}}
+@media(max-width:650px){.app{display:block}.sidebar{width:100%;padding:13px 14px;border-right:0;border-bottom:1px solid var(--line)}.brand{padding:0 5px 12px}.side-bottom,.nav-label{display:none}nav{display:flex;overflow-x:auto;padding-bottom:2px}nav button{white-space:nowrap;padding:9px}.main{padding:20px 14px}.grid{gap:9px}.card{padding:13px}.metric-value{font-size:24px}h1{font-size:21px}.topbar{margin-bottom:20px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">✦</div>
+    <div><div class="brand-name">JobPilot AI</div><div class="brand-sub">AUTONOMOUS AGENT</div></div>
+  </div>
+  <div class="nav-label">WORKSPACE</div>
+  <nav id="tabs">
+    <button class="active" data-tab="overview"><span class="nav-icon">◈</span> Overview</button>
+    <button data-tab="jobs"><span class="nav-icon">▤</span> Job Explorer</button>
+    <button data-tab="emails"><span class="nav-icon">✉</span> Email Activity</button>
+    <button data-tab="logs"><span class="nav-icon">⌘</span> Agent Logs</button>
+    <button data-tab="report"><span class="nav-icon">▧</span> Daily Report</button>
+  </nav>
+  <div class="side-bottom">
+    <div class="side-note"><strong>✦ AI Job Intelligence</strong>Discover, score and organize opportunities with your autonomous job agent.</div>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">YOUR CAREER COMMAND CENTER</div>
+      <h1 id="page-title">Overview</h1>
+      <div class="subtitle" id="page-subtitle">Your job search at a glance.</div>
+    </div>
+    <div class="actions">
+      <span id="mode" class="mode hidden">● DRY-RUN MODE</span>
+      <button class="btn" id="theme">☀ Light mode</button>
+      <button class="btn primary" id="refresh">↻ Refresh</button>
+    </div>
+  </header>
+
+  <section id="overview" class="section active">
+    <div class="grid" id="cards">
+      <div class="card">Loading dashboard...</div>
+    </div>
+    <div class="section-head"><div><h2>Performance overview</h2><p>Daily job discovery and application activity</p></div></div>
+    <div class="two-col">
+      <div class="card">
+        <div class="panel-title">7-day activity</div>
+        <div class="panel-sub">Jobs discovered, applications and email activity</div>
+        <div id="chart"></div>
+        <div class="legend"><span><i class="dot" style="background:#8b7cff"></i>New jobs</span><span><i class="dot" style="background:#35d6a0"></i>Applied</span><span><i class="dot" style="background:#ffbd69"></i>Emailed</span></div>
+      </div>
+      <div class="card">
+        <div class="panel-title">Application pipeline</div>
+        <div class="panel-sub">Distribution by current job status</div>
+        <div id="status" class="status-list"></div>
+      </div>
+    </div>
+    <div class="section-head"><div><h2>Agent intelligence</h2><p>Latest activity recorded by your workflow</p></div></div>
+    <div class="card"><div class="panel-title">✦ Latest run summary</div><div class="summary" id="last">Waiting for agent data...</div></div>
+  </section>
+
+  <section id="jobs" class="section">
+    <div class="section-head"><div><h2>Job explorer</h2><p>Browse opportunities collected and evaluated by your agent</p></div><span class="pill" id="job-count">Loading</span></div>
+    <div class="toolbar">
+      <input id="job-search" placeholder="Search job title or company..." aria-label="Search jobs">
+      <select id="f-status"><option value="">All statuses</option><option value="new">New</option><option value="applied">Applied</option><option value="email_sent">Email sent</option><option value="failed">Failed</option><option value="manual_required">Manual required</option><option value="rejected">Rejected</option></select>
+      <select id="f-portal"><option value="">All portals</option></select>
+    </div>
+    <div class="card table-wrap"><table><thead><tr><th>AI score</th><th>Opportunity</th><th>Portal</th><th>Status</th><th>Applied date</th><th>AI insight</th></tr></thead><tbody id="jobs-body"><tr><td colspan="6" class="empty">Loading jobs...</td></tr></tbody></table></div>
+  </section>
+
+  <section id="emails" class="section">
+    <div class="section-head"><div><h2>Email activity</h2><p>Outreach records and email previews from your agent</p></div></div>
+    <div class="card table-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Recipient</th><th>Message</th><th>Status</th></tr></thead><tbody id="emails-body"></tbody></table></div>
+  </section>
+
+  <section id="logs" class="section">
+    <div class="section-head"><div><h2>Agent logs</h2><p>Recent execution and workflow events</p></div></div>
+    <div class="card"><pre id="log-box">Loading logs...</pre></div>
+  </section>
+
+  <section id="report" class="section">
+    <div class="section-head"><div><h2>Daily report</h2><p>Generated report from your latest agent run</p></div><a class="btn" href="/report/latest" target="_blank" rel="noopener">Open separately ↗</a></div>
+    <div class="card" style="padding:8px"><iframe src="/report/latest" title="Daily report"></iframe></div>
+  </section>
+
+  <div class="footer">JOBPILOT AI · AUTONOMOUS JOB APPLICATION AGENT · LIVE DASHBOARD</div>
+</main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api = async p => {
+  const r = await fetch(p);
+  if(!r.ok) throw new Error("Request failed: "+r.status);
+  return r.json();
+};
+let tab="overview", allJobs=[], refreshTimer=null;
+const titles={
+ overview:["Overview","Your job search at a glance."],
+ jobs:["Job Explorer","Explore and filter opportunities collected by your agent."],
+ emails:["Email Activity","Review outreach records and email previews."],
+ logs:["Agent Logs","Monitor recent workflow execution events."],
+ report:["Daily Report","Review the latest generated report."]
+};
+
+function metric(label,value,foot,icon,color){
+ return `<div class="card metric"><div class="metric-top"><span class="metric-label">${label}</span><span class="metric-icon ${color}">${icon}</span></div><div class="metric-value">${esc(value ?? 0)}</div><div class="metric-foot">${esc(foot)}</div><div class="metric-glow"></div></div>`;
+}
+function drawChart(days){
+ const W=700,H=205,left=28,right=12,top=15,bottom=32;
+ const values=days.flatMap(d=>[+d.total_new||0,+d.total_applied||0,+d.total_emailed||0]);
+ const max=Math.max(1,...values), plotH=H-top-bottom, plotW=W-left-right;
+ const colors=["#8b7cff","#35d6a0","#ffbd69"];
+ let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Seven day activity chart">`;
+ for(let j=0;j<4;j++){
+  const y=top+plotH*j/3;
+  svg+=`<line x1="${left}" y1="${y}" x2="${W-right}" y2="${y}" stroke="var(--line)" stroke-dasharray="3 5"/>`;
+ }
+ const groupW=plotW/Math.max(days.length,1),bw=Math.min(13,groupW/5);
+ days.forEach((d,i)=>{
+  [d.total_new,d.total_applied,d.total_emailed].forEach((v,k)=>{
+   const h=plotH*(+v||0)/max,x=left+i*groupW+groupW/2+(k-1)*(bw+3)-bw/2,y=top+plotH-h;
+   svg+=`<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(0,h)}" rx="3" fill="${colors[k]}"><title>${esc(v)}</title></rect>`;
+  });
+  svg+=`<text x="${left+i*groupW+groupW/2}" y="${H-9}" text-anchor="middle" fill="var(--muted)" font-size="10">${esc(String(d.date||"").slice(5))}</text>`;
+ });
+ $("#chart").innerHTML=svg+"</svg>";
+}
+async function loadOverview(){
+ const o=await api("/api/overview"),t=o.today||{},a=o.all_time||{};
+ $("#mode").classList.toggle("hidden",!o.dry_run);
+ $("#mode").textContent=o.dry_run?"● DRY-RUN MODE":"● LIVE DATABASE";
+ $("#mode").classList.toggle("live",!o.dry_run);
+ $("#cards").innerHTML=
+  metric("Jobs scraped",t.total_scraped,a.scraped+" all-time","⌕","purple")+
+  metric("New opportunities",t.total_new,a.new_jobs+" all-time","✦","blue")+
+  metric("Applications",t.total_applied,a.applied+" all-time","↗","green")+
+  metric("Emails",t.total_emailed,a.emailed+" all-time","✉","orange")+
+  metric("HR follow-ups",t.total_drip,a.drip+" all-time","◎","purple")+
+  metric("Failed actions",t.total_failed,a.failed+" all-time","!","red")+
+  metric("Success rate",(o.success_rate??0)+"%","Workflow success","✓","green")+
+  metric("Average AI score",o.avg_score??0,"Across scored opportunities","✧","blue");
+ const entries=Object.entries(o.by_status||{}).sort((x,y)=>y[1]-x[1]);
+ const total=entries.reduce((s,x)=>s+(+x[1]||0),0)||1;
+ $("#status").innerHTML=entries.length?entries.map(([k,v])=>`<div class="status-line"><span class="status-name">${esc(k.replaceAll("_"," "))}</span><div class="track"><div class="fill" style="width:${Math.min(100,(v/total)*100)}%"></div></div><span class="status-count">${esc(v)}</span></div>`).join(""):'<div class="empty">No status data yet</div>';
+ drawChart(await api("/api/trend?days=7"));
+ $("#last").textContent=o.last_run_summary||"No runs recorded yet.";
+}
+async function loadJobs(){
+ const rows=await api("/api/jobs?limit=300");
+ allJobs=rows;
+ const portals=[...new Set(rows.map(r=>r.portal).filter(Boolean))].sort();
+ const selected=$("#f-portal").value;
+ $("#f-portal").innerHTML='<option value="">All portals</option>'+portals.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join("");
+ $("#f-portal").value=portals.includes(selected)?selected:"";
+ renderJobs();
+}
+function renderJobs(){
+ const status=$("#f-status").value,portal=$("#f-portal").value,q=$("#job-search").value.toLowerCase().trim();
+ const rows=allJobs.filter(r=>(!status||r.status===status)&&(!portal||r.portal===portal)&&(!q||[r.job_title,r.company,r.portal,r.reason].some(x=>String(x||"").toLowerCase().includes(q))));
+ $("#job-count").textContent=rows.length+" opportunities";
+ $("#jobs-body").innerHTML=rows.length?rows.map(r=>`<tr>
+ <td><span class="score">${esc(r.relevance_score??0)}</span></td>
+ <td><div class="job-title">${esc(r.job_title)}</div><div class="company">${esc(String(r.company||"").replace(/Actively hiring/gi,"").trim())}</div></td>
+ <td>${esc(r.portal)}</td>
+ <td><span class="pill ${esc(r.status)}">${esc(String(r.status||"").replaceAll("_"," "))}</span></td>
+ <td>${esc(r.applied_date||"—")}</td><td>${esc(r.reason||"—")}</td>
+ </tr>`).join(""):'<tr><td colspan="6" class="empty">No matching jobs found.</td></tr>';
+}
+async function loadEmails(){
+ const rows=await api("/api/emails");
+ $("#emails-body").innerHTML=rows.length?rows.map(r=>`<tr>
+ <td>${esc(r.sent_at)}</td><td>${esc(r.kind)}</td><td>${esc(r.to_email)}</td>
+ <td><details><summary>${esc(r.subject||"(no subject)")}</summary><pre>${esc(r.body)}</pre></details>${r.error?`<div class="error">${esc(r.error)}</div>`:""}</td>
+ <td><span class="pill ${esc(r.status)}">${esc(r.status)}</span></td></tr>`).join(""):'<tr><td colspan="5" class="empty">No email activity found.</td></tr>';
+}
+async function loadLogs(){
+ const lines=await api("/api/logs?lines=250");
+ $("#log-box").textContent=lines.join("\n")||"No logs yet.";
+}
+async function loadReport(){ $("iframe").src="/report/latest"; }
+const loaders={overview:loadOverview,jobs:loadJobs,emails:loadEmails,logs:loadLogs,report:loadReport};
+async function loadCurrent(){
+ try{await loaders[tab]();}
+ catch(e){console.error(e);const target=tab==="jobs"?"#jobs-body":tab==="emails"?"#emails-body":tab==="logs"?"#log-box":"#cards";$(target).innerHTML=tab==="logs"?"Unable to load logs: "+esc(e.message):'<tr><td class="error">Unable to load data. Check that the Flask dashboard is running.</td></tr>';}
+}
+function show(name){
+ tab=name;
+ document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id===name));
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+ $("#page-title").textContent=titles[name][0];
+ $("#page-subtitle").textContent=titles[name][1];
+ loadCurrent();
+}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
+["f-status","f-portal"].forEach(id=>$("#"+id).addEventListener("change",renderJobs));
+$("#job-search").addEventListener("input",renderJobs);
+$("#refresh").addEventListener("click",loadCurrent);
+$("#theme").addEventListener("click",()=>{
+ const dark=document.documentElement.dataset.theme!=="dark";
+ document.documentElement.dataset.theme=dark?"dark":"light";
+ $("#theme").textContent=dark?"☀ Light mode":"☾ Dark mode";
+ try{localStorage.setItem("jobpilot-theme",dark?"dark":"light");}catch(e){}
+});
+try{
+ const saved=localStorage.getItem("jobpilot-theme");
+ if(saved){document.documentElement.dataset.theme=saved;$("#theme").textContent=saved==="dark"?"☀ Light mode":"☾ Dark mode";}
+}catch(e){}
+show("overview");
+refreshTimer=setInterval(()=>loadCurrent(),15000);
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "name": "Your Name",
+  "email": "you@example.com",
+  "phone": "0000000000",
+  "location": "City, Country",
+  "portfolio_url": "",
+  "experience_level": "fresher",
+  "years_experience": 0,
+  "education": [
+    "B.Tech in Computer Science (Data Science), Your College, 2023-2026"
+  ],
+  "current_role": "Your current role or internship",
+  "skills": [
+    "python", "machine learning", "sql", "selenium", "automation testing",
+    "computer vision", "nlp", "generative ai", "langgraph", "flask"
+  ],
+  "target_roles": [
+    "ai engineer", "machine learning engineer", "data analyst",
+    "python developer", "qa automation", "intern", "fresher", "trainee"
+  ],
+  "preferences": {
+    "remote_ok": true,
+    "preferred_locations": ["remote", "india"],
+    "max_years_required": 2
+  },
+  "projects": [
+    "Project one (technologies)",
+    "Project two (technologies)"
+  ]
+}
