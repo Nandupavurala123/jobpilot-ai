@@ -6,6 +6,23 @@ import re
 from auth.mail_models import UserProfile, UserJob
 
 
+def _role_category(job: UserJob, profile: UserProfile | None) -> str:
+    title = (job.job_title or "").lower()
+    if any(term in title for term in ("senior", "sr.", "lead", "principal", "director", "head of")):
+        return "senior"
+    if profile:
+        targets = [x.strip().lower() for x in (profile.target_roles or "").split(",") if x.strip()]
+        alternatives = [x.strip().lower() for x in (profile.alternative_roles or "").split(",") if x.strip()]
+        if any(role in title for role in targets):
+            return "primary"
+        if any(role in title for role in alternatives):
+            return "alternative"
+        skills = [x.strip().lower() for x in (profile.skills or "").split(",") if x.strip()]
+        if any(skill in title for skill in skills):
+            return "primary"
+    return "other"
+
+
 def _fallback_score(job: UserJob, profile: UserProfile) -> tuple[float, str]:
     skills = [x.strip().lower() for x in (profile.skills or "").split(",") if x.strip()]
     locations = [x.strip().lower() for x in (profile.preferred_locations or "").split(",") if x.strip()]
@@ -25,11 +42,12 @@ def score_user_jobs(user_id: int, job_ids: list[int]) -> int:
     if not job_ids:
         return 0
     profile = UserProfile.query.filter_by(user_id=user_id).first()
-    if not profile or not profile.skills.strip():
+    if not profile or not (profile.skills or "").strip():
         for job in UserJob.query.filter(
             UserJob.user_id == user_id, UserJob.id.in_(job_ids)
         ).all():
             job.relevance_score = None
+            job.role_category = _role_category(job, profile)
             job.ai_reason = "Add your skills in Account to enable personalized AI matching."
         return 0
 
@@ -47,6 +65,8 @@ def score_user_jobs(user_id: int, job_ids: list[int]) -> int:
         "Return ONLY a JSON array with objects {id, score, reason}. "
         "Candidate profile: " + json.dumps({
             "skills": profile.skills,
+            "target_roles": profile.target_roles,
+            "alternative_roles": profile.alternative_roles,
             "preferred_locations": profile.preferred_locations,
             "years_experience": profile.years_experience,
         }) + "\nJobs: " + json.dumps(prompt_jobs)
@@ -67,16 +87,17 @@ def score_user_jobs(user_id: int, job_ids: list[int]) -> int:
 
     count = 0
     for job in jobs:
+        job.role_category = _role_category(job, profile)
         item = generated.get(job.id) if generated else None
         if item:
             try:
                 job.relevance_score = max(0.0, min(10.0, float(item.get("score", 0))))
-                job.ai_reason = str(item.get("reason", "Gemini match"))[:1000]
+                job.ai_reason = f"[{job.role_category}] " + str(item.get("reason", "Gemini match"))[:950]
                 count += 1
                 continue
             except (TypeError, ValueError):
                 pass
         score, reason = _fallback_score(job, profile)
         job.relevance_score = score
-        job.ai_reason = reason + (" (heuristic fallback)" if generated is None else "")
+        job.ai_reason = f"[{job.role_category}] " + reason + (" (heuristic fallback)" if generated is None else "")
     return count
