@@ -47,8 +47,12 @@ def apply(job: Dict, profile: Dict, dry_run: bool) -> Dict:
                 if field:
                     field.fill(value)
                     human_delay(0.5, 1.5)
+            # Never bypass CAPTCHA/OTP or other human verification.
+            if page.query_selector("iframe[src*='captcha'], [class*='captcha' i], input[autocomplete='one-time-code'], input[name*='otp' i]"):
+                browser.close()
+                return {"outcome": "manual_required", "detail": "CAPTCHA or OTP verification requires the user"}
             upload = page.query_selector("input[type='file']")
-            resume = ensure_resume()
+            resume = profile.get("resume_path") or ensure_resume()
             if upload and resume:
                 upload.set_input_files(str(resume))
                 human_delay()
