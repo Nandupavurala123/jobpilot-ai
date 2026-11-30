@@ -29,11 +29,11 @@ small{color:#98a6be;line-height:1.6}.divider{height:1px;background:#293751;margi
 <p class="muted">JobPilot reads recent job-alert messages from LinkedIn, Naukri, Foundit, Monster India and Internshala. It does not send email from your account.</p>
 <div class="actions">
 <form method="POST" action="{{ url_for('gmail.sync') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary">↻ Sync job-alert emails now</button></form>
-<form method="POST" action="{{ url_for('gmail.disconnect') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">Disconnect Gmail</button></form>
+<a class="btn" href="{{ url_for('gmail.connect') }}">Re-authorize Gmail permissions</a><form method="POST" action="{{ url_for('gmail.disconnect') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">Disconnect Gmail</button></form>
 </div>
 {% else %}
 <div class="status">Gmail is not connected yet.</div>
-<p class="muted">Connect the Gmail inbox where you receive job alerts. Google authorization is handled by Google; JobPilot stores your refresh token encrypted and requests read-only access.</p>
+<p class="muted">Connect the Gmail inbox where you receive job alerts. Google authorization is handled by Google; JobPilot encrypts your refresh token. It reads job alerts; sending outreach stays disabled until you opt in below.</p>
 <a class="btn primary" href="{{ url_for('gmail.connect') }}">Connect Gmail securely →</a>
 {% endif %}
 </section>
@@ -47,6 +47,8 @@ small{color:#98a6be;line-height:1.6}.divider{height:1px;background:#293751;margi
 <small>{% if profile.resume_filename %}Current resume: {{ profile.resume_filename }}{% else %}Upload a resume before enabling supported-portal auto-apply.{% endif %}</small>
 <label style="display:flex;align-items:center;gap:9px;margin-top:18px"><input type="checkbox" name="auto_apply_enabled" style="width:auto" {% if profile.auto_apply_enabled %}checked{% endif %}> Enable approved auto-apply on supported portals</label>
 <small>Only supported portals can be submitted. Unsupported portals stay in your manual review queue. CAPTCHA, OTP and unexpected required questions are never bypassed.</small>
+<label style="display:flex;align-items:center;gap:9px;margin-top:18px"><input type="checkbox" name="send_email_enabled" style="width:auto" {% if gmail_connection and gmail_connection.send_enabled %}checked{% endif %}> Allow JobPilot to send HR outreach emails from this Gmail account</label>
+<small>Off by default. If you have an older read-only connection, use Re-authorize Gmail permissions to grant the Gmail send scope. Each email still requires your explicit Send action, recipient validation and a daily limit.</small>
 <label for="skills">Skills (comma separated)</label><textarea id="skills" name="skills" maxlength="2000" placeholder="Python, SQL, Data Analysis, Machine Learning">{{ profile.skills or '' }}</textarea>
 <label for="target_roles">Primary target roles (comma separated)</label><textarea id="target_roles" name="target_roles" maxlength="2000" placeholder="Data Analyst, Python Developer, AI Engineer, QA Tester, Data Engineer">{{ profile.target_roles or '' }}</textarea>
 <label for="alternative_roles">Alternative roles (comma separated)</label><textarea id="alternative_roles" name="alternative_roles" maxlength="1000" placeholder="Process Associate, Business Associate, Non-Voice Process, BPO">{{ profile.alternative_roles or '' }}</textarea>
