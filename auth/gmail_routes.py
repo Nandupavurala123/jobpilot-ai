@@ -157,7 +157,7 @@ def disconnect():
 @gmail_bp.route("/sync", methods=["POST"])
 @login_required
 def sync():
-    """Import the signed-in user's job-alert emails and extract their job links."""
+    """Import recent job-alert messages belonging to the signed-in user."""
     connection = GmailConnection.query.filter_by(
         user_id=current_user.id, is_active=True
     ).first()
@@ -166,79 +166,11 @@ def sync():
         return redirect(url_for("auth.account"))
 
     try:
-        credentials = refresh_credentials(connection)
-        messages = fetch_job_alert_messages(credentials, max_results=60)
-        imported = jobs_added = 0
-        score_ids = []
-
-        for item in messages:
-            existing = GmailMessage.query.filter_by(
-                user_id=current_user.id,
-                gmail_message_id=item["id"],
-            ).first()
-            if existing:
-                continue
-
-            try:
-                received_at = datetime.fromtimestamp(
-                    int(item.get("internal_date") or 0) / 1000,
-                    tz=timezone.utc,
-                )
-            except (TypeError, ValueError, OSError):
-                received_at = datetime.now(timezone.utc)
-
-            source = classify_alert_source(item.get("sender", ""), item.get("subject", ""))
-            body = item.get("plain_body") or item.get("snippet") or ""
-            record = GmailMessage(
-                user_id=current_user.id,
-                gmail_message_id=item["id"],
-                sender=item.get("sender", "")[:320],
-                subject=item.get("subject", "")[:998],
-                snippet=item.get("snippet", "")[:4000],
-                body_text=body[:50000],
-                source=source,
-                received_at=received_at,
-            )
-            auth_db.session.add(record)
-            auth_db.session.flush()
-            imported += 1
-
-            parsed_jobs = parse_job_alerts(
-                item.get("html_body", ""),
-                item.get("plain_body", ""),
-                item.get("subject", ""),
-            )
-            for job in parsed_jobs:
-                exists = UserJob.query.filter_by(
-                    user_id=current_user.id, job_url=job["url"]
-                ).first()
-                if exists:
-                    continue
-                saved = UserJob(
-                    user_id=current_user.id,
-                    source="gmail",
-                    source_message_id=record.id,
-                    job_url=job["url"][:2048],
-                    job_title=job["title"][:300],
-                    company=job["company"][:200],
-                    location=job["location"][:200],
-                    portal=job["portal"][:60],
-                    description=job["description"][:10000],
-                )
-                auth_db.session.add(saved)
-                auth_db.session.flush()
-                score_ids.append(saved.id)
-                jobs_added += 1
-
-        score_user_jobs(current_user.id, score_ids)
-        auth_db.session.add(AgentEvent(
-            user_id=current_user.id,
-            event_type="gmail_sync",
-            message=f"Gmail sync completed: {imported} new alert emails, {jobs_added} new job links.",
-        ))
-        auth_db.session.commit()
+        from auth.gmail_sync import sync_user_gmail
+        result = sync_user_gmail(current_user.id)
         flash(
-            f"Gmail sync complete: {imported} new alert emails and {jobs_added} new job opportunities.",
+            f"Gmail sync complete: {result['emails_added']} new alert emails "
+            f"and {result['jobs_added']} new job opportunities.",
             "success",
         )
     except Exception as exc:
@@ -249,5 +181,4 @@ def sync():
             f"Gmail sync failed ({type(exc).__name__}). Check OAuth permissions and server logs.",
             "error",
         )
-
     return redirect(url_for("public_home"))
