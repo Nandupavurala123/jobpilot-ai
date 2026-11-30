@@ -30,7 +30,13 @@ def apply(job: Dict, profile: Dict, dry_run: bool) -> Dict:
         return {"outcome": "failed", "detail": "playwright not installed"}
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            try:
+                browser = p.chromium.launch(headless=True)
+            except Exception:
+                return {
+                    "outcome": "manual_required",
+                    "detail": "Playwright Chromium is unavailable; install the browser or apply manually",
+                }
             page = browser.new_page()
             page.goto(job["url"], wait_until="domcontentloaded", timeout=30000)
             human_delay()
