@@ -120,3 +120,36 @@ git push -u origin main
    The workflow runs the tests on every push and a **dry-run** daily at 09:00 IST. It only goes live if
    you open *Actions > Daily job agent > Run workflow* and tick **live**.
 7. **Rotate any secret** you ever pasted somewhere by mistake - git history is permanent.
+
+
+## Public multi-user workspace
+
+The deployed public mode keeps the original standalone agent available while adding account-isolated workspaces:
+
+- Sign up / sign in, then use the full Overview, Job Explorer, Email Activity, Agent Logs and Daily Report dashboard.
+- Each account can connect its own Gmail inbox through Google OAuth. JobPilot requests the Gmail **read-only** scope, encrypts refresh credentials before storage, and imports recent job-alert mail from LinkedIn, Naukri, Foundit/Monster India and Internshala.
+- The mail importer extracts recognized job-detail links, stores messages and jobs under the signed-in account, and prevents duplicate imports.
+- Job Explorer can run the existing RemoteOK, We Work Remotely and Internshala scrapers through a tenant-safe LangGraph workflow. Gemini scores jobs against the user's own profile; a labelled heuristic fallback is used if Gemini is unavailable.
+- A Redis-locked daily scheduler runs Gmail sync and job discovery at `SCHEDULE_TIME` (default 09:00 Asia/Kolkata). Set `JOBPILOT_SCHEDULER_ENABLED=false` to disable it.
+- The candidate profile stores skills, preferred locations, experience and a private PDF resume. Auto-apply is off by default. When a user opts in and explicitly approves a job, JobPilot can attempt supported Internshala applications; unsupported portals and forms requiring CAPTCHA, OTP or unexpected answers remain manual.
+
+### Production environment for the public service
+
+Configure these on the existing hosting service (never commit the values):
+
+- `JOBPILOT_PUBLIC_MODE=true`, `JOBPILOT_ENV=production`
+- `SECRET_KEY` (long random secret), `DATABASE_URL` (PostgreSQL)
+- `RATELIMIT_STORAGE_URI` (Redis/Valkey URL; also used for the daily scheduler lock)
+- `GEMINI_API_KEY` and optionally `GEMINI_MODEL`
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+- `GOOGLE_REDIRECT_URI=https://<your-host>/auth/gmail/callback`
+- `GMAIL_TOKEN_ENCRYPTION_KEY` (a Fernet key generated with `Fernet.generate_key()`)
+
+Enable the Gmail API in the Google Cloud project and add the exact redirect URI above to the OAuth web client. Google OAuth consent-screen testing mode may require each test user's Gmail address to be added as a test user.
+
+### Operational limitations to verify
+
+- Gmail alert layouts and public job-board HTML selectors change over time; confirm the imported results against the source messages.
+- Gmail import is read-only; it does not send recruiter emails from a user's mailbox.
+- Live Playwright submission depends on Chromium being installed in the Render build environment and on the portal's current form. If the browser or form is unavailable, the job must be completed manually. Never treat a click as proof of a successful application; verify the portal confirmation.
+- The original standalone pipeline's SMTP/IMAP HR outreach and daily report flow remains available locally. The public multi-user worker does not run those legacy single-profile email-sending nodes against a shared mailbox.
