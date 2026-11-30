@@ -12,14 +12,14 @@ log = get_logger("scrapers")
 SCRAPERS = [remoteok_scraper, weworkremotely_scraper, internshala_scraper, playwright_scraper]
 
 
-def run_all_scrapers() -> Tuple[List[Dict], Dict]:
-    """Run every scraper; an exception in one NEVER stops the others."""
+def run_all_scrapers(search_terms=None, locations=None) -> Tuple[List[Dict], Dict]:
+    """Run each portal with account preferences; isolate portal failures."""
     all_jobs: List[Dict] = []
     summary: Dict = {}
     for module in SCRAPERS:
         name = module.PORTAL
         try:
-            jobs = module.scrape()
+            jobs = module.scrape(search_terms=search_terms, locations=locations)
             summary[name] = {"count": len(jobs), "error": None}
             all_jobs.extend(jobs)
             log.info("scraper %-15s -> %d jobs", name, len(jobs))
