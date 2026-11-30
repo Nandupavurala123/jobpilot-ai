@@ -42,7 +42,7 @@ def _safe_next_url(target):
 @limiter.limit("3 per hour", methods=["POST"])
 def register():
     if current_user.is_authenticated:
-        return redirect(url_for("auth.account"))
+        return redirect(url_for("public_home"))
 
     form = RegisterForm()
 
@@ -67,7 +67,7 @@ def register():
         session.clear()
         login_user(user)
         flash("Your JobPilot AI account has been created.", "success")
-        return redirect(url_for("auth.account"))
+        return redirect(url_for("public_home"))
 
     return render_template("auth/register.html", form=form)
 
@@ -76,7 +76,7 @@ def register():
 @limiter.limit("5 per minute", methods=["POST"])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for("auth.account"))
+        return redirect(url_for("public_home"))
 
     form = LoginForm()
 
@@ -90,7 +90,7 @@ def login():
             flash("Welcome back to JobPilot AI.", "success")
 
             destination = _safe_next_url(request.args.get("next"))
-            return redirect(destination or url_for("auth.account"))
+            return redirect(destination or url_for("public_home"))
 
         flash("Invalid email or password.", "error")
 
@@ -100,15 +100,7 @@ def login():
 @auth_bp.route("/account")
 @login_required
 def account():
-    from auth.models import GmailConnection
-    gmail_connection = GmailConnection.query.filter_by(
-        user_id=current_user.id,
-        is_active=True,
-    ).first()
-    return render_template(
-        "auth/account.html",
-        gmail_connection=gmail_connection,
-    )
+    return render_template("auth/account.html")
 
 
 @auth_bp.route("/logout", methods=["POST"])
