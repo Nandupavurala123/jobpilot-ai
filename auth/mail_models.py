@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 
 from sqlalchemy import (
-    DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+    Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -23,9 +23,13 @@ class UserProfile(auth_db.Model):
         nullable=False, unique=True, index=True
     )
     full_name: Mapped[str] = mapped_column(String(160), default="")
+    phone: Mapped[str] = mapped_column(String(40), default="")
     skills: Mapped[str] = mapped_column(Text, default="")
     preferred_locations: Mapped[str] = mapped_column(Text, default="")
     years_experience: Mapped[int] = mapped_column(Integer, default=0)
+    resume_filename: Mapped[str] = mapped_column(String(255), default="")
+    resume_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    auto_apply_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
