@@ -110,7 +110,7 @@ iframe{width:100%;height:780px;border:0;border-radius:12px;background:white}
 <aside class="sidebar">
   <div class="brand">
     <div class="brand-icon">✦</div>
-    <div><div class="brand-name">JobPilot AI</div><div class="brand-sub">AUTONOMOUS AGENT</div></div>
+    <div><div class="brand-name">JobPilot AI</div><div class="brand-sub">AUTONOMOUS AGENT {% if current_user is defined and current_user.is_authenticated %} · <a href="/auth/account" style="color:#a99cff">Account / Gmail</a> · <a href="/applications/" style="color:#a99cff">My Applications</a>{% endif %}</div></div>
   </div>
   <div class="nav-label">WORKSPACE</div>
   <nav id="tabs">
@@ -138,6 +138,11 @@ iframe{width:100%;height:780px;border:0;border-radius:12px;background:white}
       <button class="btn primary" id="refresh">↻ Refresh</button>
     </div>
   </header>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+  <div style="margin:0 0 14px;padding:12px 15px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font-size:12px">{{ message }}</div>
+  {% endfor %}
+  {% endwith %}
 
   <section id="overview" class="section active">
     <div class="grid" id="cards">
@@ -165,15 +170,16 @@ iframe{width:100%;height:780px;border:0;border-radius:12px;background:white}
     <div class="section-head"><div><h2>Job explorer</h2><p>Browse opportunities collected and evaluated by your agent</p></div><span class="pill" id="job-count">Loading</span></div>
     <div class="toolbar">
       <input id="job-search" placeholder="Search job title or company..." aria-label="Search jobs">
-      <select id="f-status"><option value="">All statuses</option><option value="new">New</option><option value="applied">Applied</option><option value="email_sent">Email sent</option><option value="failed">Failed</option><option value="manual_required">Manual required</option><option value="rejected">Rejected</option></select>
+      <select id="f-status"><option value="">All statuses</option><option value="new">New</option><option value="approval_required">Saved for review</option><option value="applied">Applied</option><option value="email_sent">Email sent</option><option value="failed">Failed</option><option value="manual_required">Manual required</option><option value="rejected">Rejected</option></select>
+      <select id="f-category"><option value="">All role categories</option><option value="primary">Primary</option><option value="alternative">Alternative</option><option value="senior">Senior</option><option value="other">Other</option></select>
       <select id="f-portal"><option value="">All portals</option></select>
     </div>
-    <div class="card table-wrap"><table><thead><tr><th>AI score</th><th>Opportunity</th><th>Portal</th><th>Status</th><th>Applied date</th><th>AI insight</th></tr></thead><tbody id="jobs-body"><tr><td colspan="6" class="empty">Loading jobs...</td></tr></tbody></table></div>
+    <div class="card table-wrap"><table><thead><tr><th>AI score</th><th>Opportunity</th><th>Portal</th><th>Status</th><th>Applied date</th><th>AI insight</th><th>Actions</th></tr></thead><tbody id="jobs-body"><tr><td colspan="6" class="empty">Loading jobs...</td></tr></tbody></table></div>
   </section>
 
   <section id="emails" class="section">
-    <div class="section-head"><div><h2>Email activity</h2><p>Outreach records and email previews from your agent</p></div></div>
-    <div class="card table-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>Recipient</th><th>Message</th><th>Status</th></tr></thead><tbody id="emails-body"></tbody></table></div>
+    <div class="section-head"><div><h2>Email activity</h2><p>Job-alert emails imported from your connected Gmail inbox</p></div></div>
+    <div class="card table-wrap"><table><thead><tr><th>Time</th><th>Type</th><th>From / To</th><th>Message</th><th>Status</th></tr></thead><tbody id="emails-body"></tbody></table></div>
   </section>
 
   <section id="logs" class="section">
@@ -202,7 +208,7 @@ let tab="overview", allJobs=[], refreshTimer=null;
 const titles={
  overview:["Overview","Your job search at a glance."],
  jobs:["Job Explorer","Explore and filter opportunities collected by your agent."],
- emails:["Email Activity","Review outreach records and email previews."],
+ emails:["Email Activity","Review imported job alerts and HR outreach sent from your Gmail."],
  logs:["Agent Logs","Monitor recent workflow execution events."],
  report:["Daily Report","Review the latest generated report."]
 };
@@ -240,7 +246,7 @@ async function loadOverview(){
   metric("New opportunities",t.total_new,a.new_jobs+" all-time","✦","blue")+
   metric("Applications",t.total_applied,a.applied+" all-time","↗","green")+
   metric("Emails",t.total_emailed,a.emailed+" all-time","✉","orange")+
-  metric("HR follow-ups",t.total_drip,a.drip+" all-time","◎","purple")+
+  metric("Automated follow-ups (off)",t.total_drip,a.drip+" all-time","◎","purple")+
   metric("Failed actions",t.total_failed,a.failed+" all-time","!","red")+
   metric("Success rate",(o.success_rate??0)+"%","Workflow success","✓","green")+
   metric("Average AI score",o.avg_score??0,"Across scored opportunities","✧","blue");
@@ -260,16 +266,21 @@ async function loadJobs(){
  renderJobs();
 }
 function renderJobs(){
- const status=$("#f-status").value,portal=$("#f-portal").value,q=$("#job-search").value.toLowerCase().trim();
- const rows=allJobs.filter(r=>(!status||r.status===status)&&(!portal||r.portal===portal)&&(!q||[r.job_title,r.company,r.portal,r.reason].some(x=>String(x||"").toLowerCase().includes(q))));
+ const status=$("#f-status").value,portal=$("#f-portal").value,category=$("#f-category").value,q=$("#job-search").value.toLowerCase().trim();
+ const rows=allJobs.filter(r=>(!status||r.status===status)&&(!portal||r.portal===portal)&&(!category||r.role_category===category)&&(!q||[r.job_title,r.company,r.portal,r.reason].some(x=>String(x||"").toLowerCase().includes(q))));
  $("#job-count").textContent=rows.length+" opportunities";
  $("#jobs-body").innerHTML=rows.length?rows.map(r=>`<tr>
- <td><span class="score">${esc(r.relevance_score??0)}</span></td>
+ <td><span class="score">${r.relevance_score==null?"—":esc(r.relevance_score)}</span></td>
  <td><div class="job-title">${esc(r.job_title)}</div><div class="company">${esc(String(r.company||"").replace(/Actively hiring/gi,"").trim())}</div></td>
  <td>${esc(r.portal)}</td>
  <td><span class="pill ${esc(r.status)}">${esc(String(r.status||"").replaceAll("_"," "))}</span></td>
  <td>${esc(r.applied_date||"—")}</td><td>${esc(r.reason||"—")}</td>
- </tr>`).join(""):'<tr><td colspan="6" class="empty">No matching jobs found.</td></tr>';
+ <td><a class="btn" href="${esc(r.job_url||"#")}" target="_blank" rel="noopener noreferrer">Open</a>
+ {% if current_user is defined and current_user.is_authenticated %}<form method="POST" action="/agent/jobs/${Number(r.id)}/save" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Save</button></form>
+ <form method="POST" action="/agent/jobs/${Number(r.id)}/approve-and-apply" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Approve & Apply</button></form>
+ <form method="POST" action="/agent/jobs/${Number(r.id)}/find-hr" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Find HR</button></form>
+ <form method="POST" action="/agent/jobs/${Number(r.id)}/email-hr" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="email" name="to_email" value="${esc(r.hr_email||"")}" placeholder="HR email" style="width:150px"><button class="btn" type="submit">Send email</button></form>{% endif %}</td>
+ </tr>`).join(""):'<tr><td colspan="7" class="empty">No matching jobs found.</td></tr>';
 }
 async function loadEmails(){
  const rows=await api("/api/emails");
@@ -297,7 +308,7 @@ function show(name){
  loadCurrent();
 }
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
-["f-status","f-portal"].forEach(id=>$("#"+id).addEventListener("change",renderJobs));
+["f-status","f-portal","f-category"].forEach(id=>$("#"+id).addEventListener("change",renderJobs));
 $("#job-search").addEventListener("input",renderJobs);
 $("#refresh").addEventListener("click",loadCurrent);
 $("#theme").addEventListener("click",()=>{

@@ -16,7 +16,13 @@
   ],
   "target_roles": [
     "ai engineer", "machine learning engineer", "data analyst",
-    "python developer", "qa automation", "intern", "fresher", "trainee"
+    "python developer", "qa automation", "intern", "fresher", "trainee",
+    "data engineer", "cloud engineer", "devops engineer", "software developer",
+    "cybersecurity engineer", "web developer", "database developer"
+  ],
+  "alternative_roles": [
+    "sales", "bpo", "non-voice process", "process associate",
+    "business associate", "customer support", "technical support", "it support"
   ],
   "preferences": {
     "remote_ok": true,

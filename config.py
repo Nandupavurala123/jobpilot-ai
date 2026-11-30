@@ -105,21 +105,21 @@ LLM_MAX_RETRIES = _int("LLM_MAX_RETRIES", 4)
 LLM_BACKOFF_START = _float("LLM_BACKOFF_START", 5.0)  # 5 -> 10 -> 20 -> 40 s
 
 # ---------- scraping ----------
-SEARCH_KEYWORDS = _csv("SEARCH_KEYWORDS", "python,machine learning,data,ai,qa automation")
+SEARCH_KEYWORDS = _csv("SEARCH_KEYWORDS", "python,machine learning,data,ai,qa automation,software developer,technical support,it support,cloud engineer,devops,cybersecurity,web developer,database developer,sales,bpo,process associate,business associate,non voice")
 LOCATION_FILTER = _csv("LOCATION_FILTER", "")          # empty = no location filter
 ENABLE_PLAYWRIGHT_SCRAPER = _str("ENABLE_PLAYWRIGHT_SCRAPER", "false").lower() == "true"
 MAX_JOBS_PER_PORTAL = _int("MAX_JOBS_PER_PORTAL", 60)
 API_CACHE_HOURS = _int("API_CACHE_HOURS", 12)
 
 # ---------- filter rules (all configurable) ----------
-BLACKLIST = _csv("BLACKLIST", "java,php,wordpress,sales,bpo,telecaller,call center,seo,customer support")
+BLACKLIST = _csv("BLACKLIST", "")
 WHITELIST = _csv(
     "WHITELIST",
     "python,machine learning,ml,ai,artificial intelligence,data,nlp,deep learning,llm,"
     "generative,selenium,automation,qa,testing,sql,analyst,computer vision",
 )
 SENIOR_TERMS = _csv("SENIOR_TERMS", "senior,sr,lead,director,vp,vice president,cto,head of,principal,staff")
-MAX_YEARS_REQUIRED = _int("MAX_YEARS_REQUIRED", 4)     # 5+ years => rejected
+MAX_YEARS_REQUIRED = _int("MAX_YEARS_REQUIRED", 4)     # above this -> senior category, not dropped
 
 # ---------- scoring / applying ----------
 SCORE_THRESHOLD = _float("SCORE_THRESHOLD", 6.0)

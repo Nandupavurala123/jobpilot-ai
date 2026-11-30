@@ -115,9 +115,10 @@ def test_authenticated_user_lands_on_jobpilot_dashboard(app):
     client = signed_in_client(app, "one@example.com")
     response = client.get("/")
     assert response.status_code == 200
-    assert b"Find your next opportunity" in response.data
-    assert b"Explore job platforms" in response.data
-    assert b"My Applications" in response.data
+    assert b"Overview" in response.data
+    assert b"Job Explorer" in response.data
+    assert b"Email Activity" in response.data
+    assert b"Daily Report" in response.data
 
 
 def test_public_home_redirects_visitor_to_login(app):
@@ -126,15 +127,17 @@ def test_public_home_redirects_visitor_to_login(app):
     assert "/auth/login" in response.headers["Location"]
 
 
-def test_legacy_personal_data_endpoints_stay_blocked(app):
+def test_dashboard_data_endpoints_are_authenticated_and_user_scoped(app):
     client = signed_in_client(app, "one@example.com")
-    assert client.get("/api/jobs").status_code == 404
-    assert client.get("/api/emails").status_code == 404
-    assert client.get("/api/logs").status_code == 404
-    assert client.get("/report/latest").status_code == 404
+    assert client.get("/api/jobs").status_code == 200
+    assert client.get("/api/emails").status_code == 200
+    assert client.get("/api/logs").status_code == 200
+    assert client.get("/report/latest").status_code == 200
 
 
-def test_gmail_oauth_is_not_registered_or_required(app):
+def test_gmail_is_optional_but_connection_controls_are_available(app):
     client = signed_in_client(app, "one@example.com")
-    assert client.get("/").status_code == 200
-    assert client.get("/gmail/connect").status_code == 404
+    response = client.get("/auth/account")
+    assert response.status_code == 200
+    assert b"Connect Gmail securely" in response.data
+    assert b"JobPilot" in client.get("/").data

@@ -10,7 +10,7 @@ import re
 import config
 from agent.filter_utils import load_profile
 from agent.llm import LLM, extract_json
-from agent.nodes.filter_node import _has_term, min_years_required
+from agent.nodes.filter_node import _has_term, min_years_required, classify_job
 from database import db_manager as db
 from utils.logger import get_logger
 
@@ -28,7 +28,9 @@ def heuristic_score(job: dict, profile: dict) -> dict:
     matched = [s for s in skills if _has_term(text, s)]
     ratio = round(len(matched) / max(1, min(len(skills), 5)), 2)
     ratio = min(ratio, 1.0)
-    role = 1.0 if any(_has_term(title, h) for h in _ROLE_HINTS) else 0.4
+    category = classify_job(job)
+    role = {"primary": 1.0, "alternative": 0.8, "senior": 0.65, "other": 0.4}[category]
+    job["role_category"] = category
     level = 1.0 if any(h in text for h in _LEVEL_HINTS) else 0.5
     years = min_years_required(text)
     penalty = round(min(3.0, max(0, years - profile.get("years_experience", 0) - 1) * 1.0), 1)
@@ -43,13 +45,18 @@ def heuristic_score(job: dict, profile: dict) -> dict:
 
 def _build_prompt(jobs: list, profile: dict) -> str:
     listing = [{"id": i, "title": j["title"], "company": j["company"], "location": j["location"],
-                "description": (j.get("description") or "")[:350]} for i, j in enumerate(jobs)]
-    cand = {k: profile[k] for k in ("experience_level", "skills", "target_roles", "preferences", "location")}
+                "description": (j.get("description") or "")[:350],
+            "role_category": j.get("role_category", "other")} for i, j in enumerate(jobs)]
+    cand = {k: profile.get(k) for k in (
+        "experience_level", "skills", "target_roles", "alternative_roles", "preferences", "location"
+    )}
     return (
         "You are a recruiter scoring job listings for ONE candidate.\n"
         f"CANDIDATE PROFILE:\n{json.dumps(cand)}\n\n"
-        "Score every job from 0 to 10 for how well it fits (skills match, fresher-friendly level, "
-        "target role, location/remote preference). Penalise roles that need more experience.\n"
+        "Score every job from 0 to 10 for how well it fits (skills match, experience level, "
+        "primary or alternative role, location/remote preference). Keep senior and other roles in "
+        "the results and score them honestly; do not discard a category. Penalise roles that need "
+        "more experience.\n"
         f"JOBS:\n{json.dumps(listing)}\n\n"
         'Return a JSON array: [{"id": <int>, "score": <0-10 number>, "reason": "<max 15 words>"}].\n'
         "Return ONLY valid JSON. No markdown, no explanation."
@@ -82,7 +89,9 @@ def run(state: dict) -> dict:
         job["score_breakdown"] = h["breakdown"]
         job["scored_by"] = engine if i in llm_scores else "heuristic"
         db.update_score(job["job_hash"], job["relevance_score"], json.dumps({
-            "scored_by": job["scored_by"], "reason": job["score_reason"], "breakdown": h["breakdown"]}))
+            "scored_by": job["scored_by"], "reason": job["score_reason"],
+            "role_category": job.get("role_category", "other"),
+            "breakdown": h["breakdown"]}))
 
     scored = sorted(jobs, key=lambda j: j["relevance_score"], reverse=True)
     to_apply = [j for j in scored if j["relevance_score"] >= config.SCORE_THRESHOLD][: config.MAX_APPLY_PER_DAY]

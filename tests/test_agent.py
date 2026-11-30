@@ -25,19 +25,20 @@ from tools.inbox_monitor import classify_text  # noqa: E402
 
 
 class TestFilter(unittest.TestCase):
-    def test_blacklist_whole_word_only(self):
-        self.assertFalse(evaluate_job({"title": "Java Developer", "description": "python"})[0])
-        # 'javascript' must NOT be treated as 'java'
-        self.assertTrue(evaluate_job({"title": "JavaScript Python Developer", "description": "python sql"})[0])
+    def test_it_and_alternative_roles_are_retained(self):
+        # Java, sales, BPO and support roles remain visible for AI ranking.
+        self.assertTrue(evaluate_job({"title": "Java Developer", "description": "software"})[0])
+        self.assertTrue(evaluate_job({"title": "Sales Associate", "description": "business development"})[0])
+        self.assertTrue(evaluate_job({"title": "BPO Process Associate", "description": "non voice"})[0])
 
-    def test_senior_and_years(self):
-        self.assertFalse(evaluate_job({"title": "Lead Data Scientist", "description": "python"})[0])
-        self.assertFalse(evaluate_job({"title": "Data Analyst", "description": "needs 5+ years of sql"})[0])
+    def test_senior_and_years_are_classified_not_rejected(self):
+        self.assertEqual(evaluate_job({"title": "Lead Data Scientist", "description": "python"}), (True, "senior"))
+        self.assertEqual(evaluate_job({"title": "Data Analyst", "description": "needs 5+ years of sql"}), (True, "senior"))
         self.assertTrue(evaluate_job({"title": "Data Analyst", "description": "2-5 years sql python"})[0])
         self.assertEqual(min_years_required("7 yrs experience"), 7)
 
-    def test_whitelist(self):
-        self.assertFalse(evaluate_job({"title": "Marketing Manager", "description": "brands"})[0])
+    def test_unmatched_roles_are_kept_as_other(self):
+        self.assertEqual(evaluate_job({"title": "Marketing Manager", "description": "brands"}), (True, "other"))
 
 
 class TestDatabase(unittest.TestCase):
