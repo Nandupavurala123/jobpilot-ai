@@ -170,7 +170,7 @@ def create_app(public_mode: bool | None = None) -> Flask:
                 "portal": j.portal, "relevance_score": j.relevance_score,
                 "status": j.status, "applied_date": j.applied_date.isoformat() if j.applied_date else "",
                 "reason": j.ai_reason, "job_url": j.job_url, "source": j.source,
-                "role_category": j.role_category,
+                "role_category": j.role_category, "hr_email": j.hr_email,
             } for j in rows])
 
         @app.route("/api/emails")
