@@ -208,7 +208,7 @@ let tab="overview", allJobs=[], refreshTimer=null;
 const titles={
  overview:["Overview","Your job search at a glance."],
  jobs:["Job Explorer","Explore and filter opportunities collected by your agent."],
- emails:["Email Activity","Review outreach records and email previews."],
+ emails:["Email Activity","Review imported job alerts and HR outreach sent from your Gmail."],
  logs:["Agent Logs","Monitor recent workflow execution events."],
  report:["Daily Report","Review the latest generated report."]
 };
@@ -246,7 +246,7 @@ async function loadOverview(){
   metric("New opportunities",t.total_new,a.new_jobs+" all-time","✦","blue")+
   metric("Applications",t.total_applied,a.applied+" all-time","↗","green")+
   metric("Emails",t.total_emailed,a.emailed+" all-time","✉","orange")+
-  metric("HR follow-ups",t.total_drip,a.drip+" all-time","◎","purple")+
+  metric("Automated follow-ups (off)",t.total_drip,a.drip+" all-time","◎","purple")+
   metric("Failed actions",t.total_failed,a.failed+" all-time","!","red")+
   metric("Success rate",(o.success_rate??0)+"%","Workflow success","✓","green")+
   metric("Average AI score",o.avg_score??0,"Across scored opportunities","✧","blue");
