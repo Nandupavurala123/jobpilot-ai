@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 import config
 from auth.extensions import auth_db
 from auth.mail_models import AgentEvent, UserJob
+from auth.application_models import Application
 from auth.job_matching import score_user_jobs
 
 agent_bp = Blueprint("agent", __name__, url_prefix="/agent")
@@ -95,4 +96,34 @@ def update_job_status(job_id):
         ))
         auth_db.session.commit()
         flash("Job status updated.", "success")
+    return redirect(url_for("public_home"))
+
+
+
+@agent_bp.route("/jobs/<int:job_id>/save", methods=["POST"])
+@login_required
+def save_to_applications(job_id):
+    job = UserJob.query.filter_by(id=job_id, user_id=current_user.id).first_or_404()
+    existing = Application.query.filter_by(
+        user_id=current_user.id, job_url=job.job_url
+    ).first()
+    if existing is None:
+        auth_db.session.add(Application(
+            user_id=current_user.id,
+            company=job.company,
+            job_title=job.job_title,
+            job_url=job.job_url,
+            status="Saved",
+            notes="Saved from JobPilot AI Job Explorer.",
+        ))
+        job.status = "approval_required"
+        auth_db.session.add(AgentEvent(
+            user_id=current_user.id,
+            event_type="application_saved",
+            message=f"Saved {job.job_title} at {job.company} to My Applications.",
+        ))
+        auth_db.session.commit()
+        flash("Opportunity saved to My Applications.", "success")
+    else:
+        flash("This opportunity is already in My Applications.", "info")
     return redirect(url_for("public_home"))
