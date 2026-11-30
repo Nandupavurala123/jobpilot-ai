@@ -37,6 +37,7 @@ small{color:#98a6be;line-height:1.6}.divider{height:1px;background:#293751;margi
 <a class="btn primary" href="{{ url_for('gmail.connect') }}">Connect Gmail securely →</a>
 {% endif %}
 </section>
+<section class="panel"><h2>Run job discovery</h2><p class="muted">Run the existing RemoteOK, We Work Remotely and Internshala scrapers. New results are saved only to your account and scored against your profile.</p><form method="POST" action="{{ url_for('agent.discover') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary" type="submit">✦ Discover and score jobs</button></form></section>
 <section class="panel"><h2>Candidate profile for AI matching</h2><p class="muted">Gemini compares collected jobs with these details. Keep your profile accurate; matching does not invent qualifications.</p>
 <form method="POST" action="{{ url_for('auth.save_profile') }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
