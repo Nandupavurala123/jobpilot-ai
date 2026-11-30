@@ -139,29 +139,41 @@ def fetch_job_alert_messages(credentials, max_results: int = 60) -> list[dict]:
         "subject:(application) subject:(interview) subject:(assessment) "
         "subject:(offer) subject:(recruiter) subject:(hiring)}"
     )
-    listing = service.users().messages().list(
-        userId="me", q=query, maxResults=max_results
-    ).execute()
     results = []
-    for item in listing.get("messages", []) or []:
-        message = service.users().messages().get(
-            userId="me", id=item["id"], format="full"
-        ).execute()
-        payload = message.get("payload", {}) or {}
-        headers = {
-            (h.get("name") or "").lower(): h.get("value", "")
-            for h in payload.get("headers", []) or []
+    page_token = None
+    while len(results) < max_results:
+        params = {
+            "userId": "me",
+            "q": query,
+            "maxResults": min(100, max_results - len(results)),
         }
-        plain, html = _collect_parts(payload)
-        results.append({
-            "id": message.get("id", item["id"]),
-            "sender": headers.get("from", "")[:320],
-            "subject": headers.get("subject", "")[:998],
-            "snippet": message.get("snippet", "")[:4000],
-            "plain_body": plain[:50000],
-            "html_body": html[:100000],
-            "internal_date": message.get("internalDate"),
-        })
+        if page_token:
+            params["pageToken"] = page_token
+        listing = service.users().messages().list(**params).execute()
+        for item in listing.get("messages", []) or []:
+            message = service.users().messages().get(
+                userId="me", id=item["id"], format="full"
+            ).execute()
+            payload = message.get("payload", {}) or {}
+            headers = {
+                (h.get("name") or "").lower(): h.get("value", "")
+                for h in payload.get("headers", []) or []
+            }
+            plain, html = _collect_parts(payload)
+            results.append({
+                "id": message.get("id", item["id"]),
+                "sender": headers.get("from", "")[:320],
+                "subject": headers.get("subject", "")[:998],
+                "snippet": message.get("snippet", "")[:4000],
+                "plain_body": plain[:50000],
+                "html_body": html[:100000],
+                "internal_date": message.get("internalDate"),
+            })
+            if len(results) >= max_results:
+                break
+        page_token = listing.get("nextPageToken")
+        if not page_token:
+            break
     return results
 
 
