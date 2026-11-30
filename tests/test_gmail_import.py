@@ -11,7 +11,8 @@ import pytest
 from dashboard.app import create_app
 from auth.extensions import auth_db
 from auth.models import User
-from auth.mail_models import GmailMessage, UserJob
+from auth.mail_models import GmailMessage, UserJob, UserProfile
+from auth.job_matching import _role_category
 from auth.job_alert_parser import parse_job_alerts, classify_alert_source
 
 
@@ -111,3 +112,17 @@ def test_user_can_open_full_jobpilot_dashboard(app):
     assert b"Job Explorer" in response.data
     assert b"Email Activity" in response.data
     assert b"Daily Report" in response.data
+
+
+
+def test_role_categories_keep_primary_alternative_senior_and_other():
+    profile = UserProfile(
+        user_id=1,
+        skills="Python, SQL",
+        target_roles="Data Analyst, Python Developer",
+        alternative_roles="BPO, Process Associate",
+    )
+    assert _role_category(UserJob(job_title="Python Developer"), profile) == "primary"
+    assert _role_category(UserJob(job_title="Process Associate"), profile) == "alternative"
+    assert _role_category(UserJob(job_title="Senior Data Analyst"), profile) == "senior"
+    assert _role_category(UserJob(job_title="Graphic Designer"), profile) == "other"
