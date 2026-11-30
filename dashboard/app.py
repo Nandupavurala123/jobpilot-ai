@@ -257,6 +257,7 @@ def create_app(public_mode: bool | None = None) -> Flask:
                 meta = {}
             row["reason"] = meta.get("reason") or row.get("notes") or ""
             row["scored_by"] = meta.get("scored_by", "")
+            row["role_category"] = meta.get("role_category", "other")
             row.pop("job_description", None)
         return jsonify(rows)
 
