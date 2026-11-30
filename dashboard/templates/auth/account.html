@@ -1,32 +1,49 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Your Account | JobPilot AI</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Account | JobPilot AI</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080d19;color:#e8edf7;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:35px}.wrap{max-width:850px;margin:40px auto}.brand{color:#8b9cff;font-size:23px;font-weight:800}.panel{margin-top:28px;background:#111a2b;border:1px solid #25334b;border-radius:16px;padding:28px}.muted{color:#9aa8bd}.item{padding:17px 0;border-bottom:1px solid #26334a}.item:last-child{border:0}a{color:#a9b8ff}button{background:#657cff;color:white;border:0;border-radius:8px;padding:12px 20px;font-weight:700;cursor:pointer}.flash{padding:10px;background:#183b30;border-radius:8px;margin:12px 0;color:#9af0c5}
-</style>
-</head>
-<body>
-<div class="wrap">
-<div class="brand">JOBPILOT AI</div>
-{% with messages = get_flashed_messages(with_categories=true) %}
-{% for category, message in messages %}<div class="flash">{{ message }}</div>{% endfor %}
-{% endwith %}
-<h1>Welcome to your workspace.</h1>
-<p class="muted">Your account is ready. Manage your job applications in one private place.</p>
-<section class="panel">
-<h2>Account information</h2>
-<div class="item"><span class="muted">Signed in as</span><br>{{ current_user.email }}</div>
-<div class="item"><span class="muted">Account status</span><br>Active</div>
-<div class="item"><span class="muted">Applications</span><br><a href="{{ url_for('applications.index') }}" style="color:#a9b8ff">Open my application tracker</a></div>
-
-<form method="POST" action="{{ url_for('auth.logout') }}">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-<button type="submit">Log out</button>
-</form>
-</section>
+*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#edf2ff;font:14px Inter,system-ui,sans-serif}
+.wrap{max-width:920px;margin:32px auto;padding:0 18px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:850}.brand span{color:#9b8cff}.links{display:flex;gap:9px;flex-wrap:wrap}
+a,button{cursor:pointer}.btn{display:inline-block;border:1px solid #2a3854;border-radius:9px;padding:10px 13px;background:#141f34;color:#edf2ff;text-decoration:none;font-weight:650;font-size:12px}
+.primary{background:#7969ed;border-color:#7969ed;color:white}h1{font-size:30px;margin:30px 0 8px}.muted{color:#9aa8c1;line-height:1.6}
+.panel{background:#121b2e;border:1px solid #293751;border-radius:15px;padding:22px;margin:18px 0}
+.panel h2{font-size:17px;margin:0 0 8px}.status{padding:12px;border-radius:10px;background:#1a2c43;color:#a9c6ff;margin:13px 0}
+.status.ok{background:#173a31;color:#a8efd1}.flash{padding:11px 13px;border-radius:9px;background:#25334c;margin:12px 0}
+label{display:block;font-size:12px;color:#aab6cb;margin:14px 0 6px}input,textarea{width:100%;padding:11px;border:1px solid #30405d;border-radius:8px;background:#0d1526;color:#edf2ff;font:13px inherit}
+textarea{min-height:85px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}
+small{color:#98a6be;line-height:1.6}.divider{height:1px;background:#293751;margin:18px 0}
+@media(max-width:650px){.row{grid-template-columns:1fr}.panel{padding:17px}.wrap{margin-top:20px}}
+</style></head><body><main class="wrap">
+<header class="top"><div class="brand">✦ JobPilot <span>AI</span></div><div class="links">
+<a class="btn" href="/">Dashboard</a><a class="btn" href="{{ url_for('applications.index') }}">My Applications</a>
+<form method="POST" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">Log out</button></form>
+</div></header>
+<h1>Your workspace settings</h1><p class="muted">Manage your candidate profile and connect the inbox that receives your job alerts. Your Gmail messages, job matches and applications are private to your account.</p>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash">{{ message }}</div>{% endfor %}{% endwith %}
+<section class="panel"><h2>Gmail job-alert integration</h2>
+{% if gmail_connection %}
+<div class="status ok">Connected to {{ gmail_connection.gmail_address }}</div>
+<p class="muted">JobPilot reads recent job-alert messages from LinkedIn, Naukri, Foundit, Monster India and Internshala. It does not send email from your account.</p>
+<div class="actions">
+<form method="POST" action="{{ url_for('gmail.sync') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn primary">↻ Sync job-alert emails now</button></form>
+<form method="POST" action="{{ url_for('gmail.disconnect') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">Disconnect Gmail</button></form>
 </div>
-</body>
-</html>
+{% else %}
+<div class="status">Gmail is not connected yet.</div>
+<p class="muted">Connect the Gmail inbox where you receive job alerts. Google authorization is handled by Google; JobPilot stores your refresh token encrypted and requests read-only access.</p>
+<a class="btn primary" href="{{ url_for('gmail.connect') }}">Connect Gmail securely →</a>
+{% endif %}
+</section>
+<section class="panel"><h2>Candidate profile for AI matching</h2><p class="muted">Gemini compares collected jobs with these details. Keep your profile accurate; matching does not invent qualifications.</p>
+<form method="POST" action="{{ url_for('auth.save_profile') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label for="full_name">Full name</label><input id="full_name" name="full_name" maxlength="160" value="{{ profile.full_name or '' }}">
+<label for="skills">Skills (comma separated)</label><textarea id="skills" name="skills" maxlength="2000" placeholder="Python, SQL, Data Analysis, Machine Learning">{{ profile.skills or '' }}</textarea>
+<div class="row"><div><label for="preferred_locations">Preferred locations (comma separated)</label><input id="preferred_locations" name="preferred_locations" maxlength="500" value="{{ profile.preferred_locations or '' }}" placeholder="Hyderabad, Remote, India"></div><div><label for="years_experience">Years of experience</label><input id="years_experience" name="years_experience" type="number" min="0" max="50" value="{{ profile.years_experience or 0 }}"></div></div>
+<div class="actions"><button class="btn primary" type="submit">Save profile and refresh AI matches</button></div>
+</form></section>
+<section class="panel"><h2>My applications</h2><p class="muted">Track Saved, Applied, Assessment, Interview, Offer and Rejected applications in your private tracker.</p><a class="btn" href="{{ url_for('applications.index') }}">Open My Applications →</a></section>
+</main></body></html>
