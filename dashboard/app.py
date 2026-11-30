@@ -21,7 +21,7 @@ def _is_dry() -> bool:
 
 
 def _public_report(user_id: int) -> str:
-    from auth.mail_models import GmailMessage, UserJob
+    from auth.mail_models import GmailMessage, GmailSentEmail, UserJob
     jobs = (
         UserJob.query.filter_by(user_id=user_id)
         .order_by(UserJob.relevance_score.desc(), UserJob.created_at.desc())
