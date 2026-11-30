@@ -1,6 +1,6 @@
 """Authenticated per-user job discovery and approval queue."""
 
-from flask import Blueprint, flash, redirect, url_for
+from flask import Blueprint, flash, redirect, request, url_for
 from flask_login import current_user, login_required
 from urllib.parse import urlparse
 
