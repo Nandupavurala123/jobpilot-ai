@@ -16,6 +16,7 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 GMAIL_READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
 GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send"
+GMAIL_READ_SCOPES = [GMAIL_READ_SCOPE]
 GMAIL_SCOPES = [GMAIL_READ_SCOPE, GMAIL_SEND_SCOPE]
 
 
@@ -38,14 +39,14 @@ def _oauth_settings():
     }, redirect_uri
 
 
-def create_oauth_flow(state=None):
+def create_oauth_flow(state=None, include_send=False):
     client_config, redirect_uri = _oauth_settings()
     if redirect_uri.startswith("http://localhost") or redirect_uri.startswith("http://127.0.0.1"):
         os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
 
     flow = Flow.from_client_config(
         client_config,
-        scopes=GMAIL_SCOPES,
+        scopes=GMAIL_SCOPES if include_send else GMAIL_READ_SCOPES,
         state=state,
     )
     flow.redirect_uri = redirect_uri
