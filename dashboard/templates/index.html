@@ -277,7 +277,9 @@ function renderJobs(){
  <td>${esc(r.applied_date||"—")}</td><td>${esc(r.reason||"—")}</td>
  <td><a class="btn" href="${esc(r.job_url||"#")}" target="_blank" rel="noopener noreferrer">Open</a>
  {% if current_user is defined and current_user.is_authenticated %}<form method="POST" action="/agent/jobs/${Number(r.id)}/save" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Save</button></form>
- <form method="POST" action="/agent/jobs/${Number(r.id)}/approve-and-apply" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Approve & Apply</button></form>{% endif %}</td>
+ <form method="POST" action="/agent/jobs/${Number(r.id)}/approve-and-apply" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Approve & Apply</button></form>
+ <form method="POST" action="/agent/jobs/${Number(r.id)}/find-hr" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Find HR</button></form>
+ <form method="POST" action="/agent/jobs/${Number(r.id)}/email-hr" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="email" name="to_email" value="${esc(r.hr_email||"")}" placeholder="HR email" style="width:150px"><button class="btn" type="submit">Send email</button></form>{% endif %}</td>
  </tr>`).join(""):'<tr><td colspan="7" class="empty">No matching jobs found.</td></tr>';
 }
 async function loadEmails(){
