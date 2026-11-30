@@ -135,7 +135,7 @@ The deployed public mode keeps the original standalone agent available while add
 
 ### Production environment for the public service
 
-Configure these on the existing hosting service (never commit the values):
+Configure these on the existing hosting service (never commit the values). Set the Render build command to `bash build.sh` to install Chromium for the optional approved auto-apply path; keep the existing Gunicorn start command.
 
 - `JOBPILOT_PUBLIC_MODE=true`, `JOBPILOT_ENV=production`
 - `SECRET_KEY` (long random secret), `DATABASE_URL` (PostgreSQL)
