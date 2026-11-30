@@ -28,6 +28,7 @@ def _public_report(user_id: int) -> str:
         .limit(30).all()
     )
     emails = GmailMessage.query.filter_by(user_id=user_id).count()
+    sent = GmailSentEmail.query.filter_by(user_id=user_id, status="sent").count()
     rows = "".join(
         "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
             escape(job.job_title), escape(job.company), escape(job.portal),
@@ -45,7 +46,7 @@ def _public_report(user_id: int) -> str:
     <table><thead><tr><th>Role</th><th>Company</th><th>Source</th><th>AI score</th></tr></thead>
     <tbody>{}</tbody></table></body></html>""".format(
         datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
-        len(jobs), emails, rows
+        len(jobs), emails + sent, rows
     )
 
 
@@ -69,7 +70,7 @@ def create_app(public_mode: bool | None = None) -> Flask:
         from auth.setup import configure_auth
         from auth.extensions import auth_db
         from auth import models, application_models, mail_models
-        from auth.mail_models import AgentEvent, GmailMessage, UserJob
+        from auth.mail_models import AgentEvent, GmailMessage, GmailSentEmail, UserJob
         from auth.application_models import Application
 
         configure_auth(app)
@@ -95,6 +96,7 @@ def create_app(public_mode: bool | None = None) -> Flask:
         def public_overview():
             jobs = UserJob.query.filter_by(user_id=current_user.id).all()
             emails = GmailMessage.query.filter_by(user_id=current_user.id).all()
+            sent_emails = GmailSentEmail.query.filter_by(user_id=current_user.id, status="sent").all()
             today = datetime.now(timezone.utc).date()
             today_jobs = [j for j in jobs if j.created_at and j.created_at.date() == today]
             applied = sum(1 for j in jobs if j.status == "applied")
@@ -104,7 +106,10 @@ def create_app(public_mode: bool | None = None) -> Flask:
             for job in jobs:
                 by_status[job.status] = by_status.get(job.status, 0) + 1
             today_applied = sum(1 for j in today_jobs if j.status == "applied")
-            today_emails = sum(1 for m in emails if m.received_at and m.received_at.date() == today)
+            today_emails = (
+                sum(1 for m in emails if m.received_at and m.received_at.date() == today)
+                + sum(1 for m in sent_emails if m.sent_at and m.sent_at.date() == today)
+            )
             latest = AgentEvent.query.filter_by(user_id=current_user.id).order_by(
                 AgentEvent.created_at.desc()
             ).first()
@@ -116,7 +121,7 @@ def create_app(public_mode: bool | None = None) -> Flask:
                 },
                 "all_time": {
                     "scraped": len(jobs), "new_jobs": sum(1 for j in jobs if j.status == "new"),
-                    "applied": applied, "emailed": len(emails), "drip": 0, "failed": failed,
+                    "applied": applied, "emailed": len(emails) + len(sent_emails), "drip": 0, "failed": failed,
                 },
                 "by_status": by_status,
                 "success_rate": round(applied * 100 / max(1, len(jobs)), 1),
@@ -135,12 +140,16 @@ def create_app(public_mode: bool | None = None) -> Flask:
                 day = now - timedelta(days=offset)
                 jobs = UserJob.query.filter_by(user_id=current_user.id).all()
                 emails = GmailMessage.query.filter_by(user_id=current_user.id).all()
+                sent_emails = GmailSentEmail.query.filter_by(user_id=current_user.id, status="sent").all()
                 day_jobs = [j for j in jobs if j.created_at and j.created_at.date() == day]
                 rows.append({
                     "date": day.isoformat(),
                     "total_new": len(day_jobs),
                     "total_applied": sum(1 for j in day_jobs if j.status == "applied"),
-                    "total_emailed": sum(1 for m in emails if m.received_at and m.received_at.date() == day),
+                    "total_emailed": (
+                        sum(1 for m in emails if m.received_at and m.received_at.date() == day)
+                        + sum(1 for m in sent_emails if m.sent_at and m.sent_at.date() == day)
+                    ),
                 })
             return jsonify(rows)
 
@@ -168,14 +177,24 @@ def create_app(public_mode: bool | None = None) -> Flask:
         @login_required
         def public_emails():
             limit = max(1, min(300, int(request.args.get("limit", 200))))
-            rows = GmailMessage.query.filter_by(user_id=current_user.id).order_by(
+            incoming = GmailMessage.query.filter_by(user_id=current_user.id).order_by(
                 GmailMessage.received_at.desc()
             ).limit(limit).all()
-            return jsonify([{
+            outgoing = GmailSentEmail.query.filter_by(
+                user_id=current_user.id, status="sent"
+            ).order_by(GmailSentEmail.sent_at.desc()).limit(limit).all()
+            rows = [{
                 "sent_at": r.received_at.isoformat() if r.received_at else "",
                 "kind": r.source, "to_email": r.sender, "subject": r.subject,
                 "body": r.body_text or r.snippet, "status": "imported",
-            } for r in rows])
+            } for r in incoming]
+            rows.extend({
+                "sent_at": r.sent_at.isoformat() if r.sent_at else "",
+                "kind": "hr_outreach", "to_email": r.recipient, "subject": r.subject,
+                "body": r.body, "status": "sent",
+            } for r in outgoing)
+            rows.sort(key=lambda item: item["sent_at"], reverse=True)
+            return jsonify(rows[:limit])
 
         @app.route("/api/logs")
         @login_required
