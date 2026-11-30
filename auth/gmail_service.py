@@ -15,7 +15,8 @@ from googleapiclient.discovery import build
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 GMAIL_READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
-GMAIL_SCOPES = [GMAIL_READ_SCOPE]
+GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send"
+GMAIL_SCOPES = [GMAIL_READ_SCOPE, GMAIL_SEND_SCOPE]
 
 
 def _oauth_settings():
@@ -159,3 +160,30 @@ def fetch_job_alert_messages(credentials, max_results: int = 60) -> list[dict]:
             "internal_date": message.get("internalDate"),
         })
     return results
+
+
+
+def send_gmail_message(
+    credentials, recipient: str, subject: str, body: str,
+    attachment_data: bytes | None = None, attachment_name: str = "resume.pdf",
+) -> str:
+    """Send one user-approved email from the connected Gmail account."""
+    from email.message import EmailMessage
+
+    message = EmailMessage()
+    message["To"] = recipient
+    message["Subject"] = subject
+    message.set_content(body)
+    if attachment_data:
+        message.add_attachment(
+            attachment_data,
+            maintype="application",
+            subtype="pdf",
+            filename=attachment_name or "resume.pdf",
+        )
+    raw = base64.urlsafe_b64encode(message.as_bytes()).decode("ascii").rstrip("=")
+    service = build("gmail", "v1", credentials=credentials, cache_discovery=False)
+    result = service.users().messages().send(
+        userId="me", body={"raw": raw}
+    ).execute()
+    return result.get("id", "")
