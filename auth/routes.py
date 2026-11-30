@@ -126,6 +126,8 @@ def save_profile():
 
     full_name = (request.form.get("full_name") or "").strip()
     skills = (request.form.get("skills") or "").strip()
+    target_roles = (request.form.get("target_roles") or "").strip()
+    alternative_roles = (request.form.get("alternative_roles") or "").strip()
     locations = (request.form.get("preferred_locations") or "").strip()
     phone = (request.form.get("phone") or "").strip()
     upload = request.files.get("resume")
@@ -144,6 +146,7 @@ def save_profile():
     ))
     if (
         len(full_name) > 160 or len(phone) > 40 or len(skills) > 2000
+        or len(target_roles) > 2000 or len(alternative_roles) > 1000
         or len(locations) > 500 or not 0 <= years <= 50 or invalid_resume
     ):
         flash("Check your profile details. Resume must be a valid PDF under 5 MB.", "error")
@@ -151,6 +154,8 @@ def save_profile():
         profile.full_name = full_name
         profile.phone = phone
         profile.skills = skills
+        profile.target_roles = target_roles
+        profile.alternative_roles = alternative_roles
         profile.preferred_locations = locations
         profile.years_experience = years
         profile.auto_apply_enabled = request.form.get("auto_apply_enabled") == "on"
