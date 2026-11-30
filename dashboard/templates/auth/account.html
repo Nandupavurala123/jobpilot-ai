@@ -22,29 +22,6 @@
 <div class="item"><span class="muted">Account status</span><br>Active</div>
 <div class="item"><span class="muted">Next step</span><br>Personal job data and integrations will be connected after tenant isolation is implemented.</div>
 
-<section class="panel">
-<h2>Gmail Integration</h2>
-<p class="muted">Connect your Gmail to read job-alert emails securely.</p>
-{% if gmail_connection %}
-<div class="item">
-<span class="muted">Connected Gmail</span><br>
-<strong>{{ gmail_connection.gmail_address }}</strong>
-</div>
-<div class="item">Status: Connected · Read-only access</div>
-<form method="POST" action="{{ url_for('gmail.disconnect') }}">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-<button type="submit">Disconnect Gmail</button>
-</form>
-{% else %}
-<div class="item">Status: Not connected</div>
-<a href="{{ url_for('gmail.connect') }}"
-style="display:inline-block;background:#657cff;color:white;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700">
-Connect Gmail
-</a>
-{% endif %}
-<p class="muted">Email sending is disabled. JobPilot AI will not send emails without your separate approval.</p>
-</section>
-
 <form method="POST" action="{{ url_for('auth.logout') }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <button type="submit">Log out</button>
