@@ -127,11 +127,14 @@ def approve_and_apply(job_id):
         flash("Duplicate protection stopped this application; it is already recorded.", "info")
         return redirect(url_for("public_home"))
 
-    from datetime import date
+    local_now = config.now()
+    day_start = datetime.combine(
+        local_now.date(), datetime.min.time(), tzinfo=local_now.tzinfo
+    )
     applied_today = UserJob.query.filter(
         UserJob.user_id == current_user.id,
         UserJob.status == "applied",
-        UserJob.applied_date >= datetime.combine(date.today(), datetime.min.time(), tzinfo=timezone.utc),
+        UserJob.applied_date >= day_start,
     ).count()
     if applied_today >= config.MAX_APPLY_PER_DAY:
         job.status = "manual_required"
