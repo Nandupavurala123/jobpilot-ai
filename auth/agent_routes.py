@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 
 import config
 from auth.extensions import auth_db
-from auth.mail_models import AgentEvent, UserJob
+from auth.mail_models import AgentEvent, UserJob, UserProfile
 from auth.application_models import Application
 from auth.job_matching import score_user_jobs
 
@@ -126,4 +126,108 @@ def save_to_applications(job_id):
         flash("Opportunity saved to My Applications.", "success")
     else:
         flash("This opportunity is already in My Applications.", "info")
+    return redirect(url_for("public_home"))
+
+
+
+@agent_bp.route("/jobs/<int:job_id>/approve-and-apply", methods=["POST"])
+@login_required
+def approve_and_apply(job_id):
+    """Submit only after per-user opt-in and an explicit per-job approval click."""
+    import os
+    import tempfile
+    from datetime import datetime, timezone
+    from pathlib import Path
+    from urllib.parse import urlparse
+
+    from auth.application_models import Application
+
+    job = UserJob.query.filter_by(id=job_id, user_id=current_user.id).first_or_404()
+    profile = UserProfile.query.filter_by(user_id=current_user.id).first()
+
+    if not profile or not profile.auto_apply_enabled:
+        flash("Enable auto-apply in Account settings before approving submissions.", "error")
+        return redirect(url_for("public_home"))
+
+    if job.portal not in config.AUTO_APPLY_PORTALS:
+        job.status = "manual_required"
+        auth_db.session.add(AgentEvent(
+            user_id=current_user.id, event_type="manual_review",
+            message=f"{job.job_title} requires manual application; {job.portal} is not an enabled auto-apply portal.",
+        ))
+        auth_db.session.commit()
+        flash("This portal is not supported for auto-apply. The job remains in your manual review queue.", "info")
+        return redirect(url_for("public_home"))
+
+    parsed = urlparse(job.job_url)
+    if not parsed.hostname or not parsed.hostname.endswith("internshala.com"):
+        flash("The job URL does not match the supported Internshala portal.", "error")
+        return redirect(url_for("public_home"))
+
+    if not profile.full_name or not profile.phone or not profile.resume_data:
+        flash("Complete your name, phone and PDF resume in Account settings first.", "error")
+        return redirect(url_for("auth.account"))
+
+    duplicate = Application.query.filter_by(
+        user_id=current_user.id, job_url=job.job_url
+    ).first()
+    if duplicate or job.status == "applied":
+        flash("Duplicate protection stopped this application; it is already recorded.", "info")
+        return redirect(url_for("public_home"))
+
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(prefix="jobpilot_resume_", suffix=".pdf", delete=False) as handle:
+            handle.write(profile.resume_data)
+            temp_path = handle.name
+
+        from tools.auto_apply import apply
+        result = apply(
+            {
+                "url": job.job_url,
+                "title": job.job_title,
+                "company": job.company,
+                "portal": job.portal,
+            },
+            {
+                "name": profile.full_name,
+                "email": current_user.email,
+                "phone": profile.phone,
+                "resume_path": temp_path,
+            },
+            dry_run=False,
+        )
+        outcome = result.get("outcome", "manual_required")
+        if outcome == "applied":
+            job.status = "applied"
+            auth_db.session.add(Application(
+                user_id=current_user.id,
+                company=job.company,
+                job_title=job.job_title,
+                job_url=job.job_url,
+                status="Applied",
+                notes="Submitted by JobPilot AI on supported portal.",
+                applied_at=datetime.now(timezone.utc),
+            ))
+            flash("Application submitted. Check the portal confirmation and My Applications.", "success")
+        elif outcome == "failed":
+            job.status = "failed"
+            flash("Auto-apply failed. The job remains available for manual application.", "error")
+        else:
+            job.status = "manual_required"
+            flash("The portal needs manual completion. JobPilot did not bypass verification or required questions.", "info")
+
+        auth_db.session.add(AgentEvent(
+            user_id=current_user.id,
+            event_type="auto_apply",
+            message=f"{job.job_title} at {job.company}: {outcome} — {result.get('detail', '')}"[:990],
+        ))
+        auth_db.session.commit()
+    except Exception as exc:
+        auth_db.session.rollback()
+        flash(f"Auto-apply could not complete ({type(exc).__name__}). Please apply manually.", "error")
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            os.remove(temp_path)
+
     return redirect(url_for("public_home"))
