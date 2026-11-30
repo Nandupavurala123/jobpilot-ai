@@ -157,6 +157,7 @@ def test_hr_outreach_requires_gmail_send_opt_in(app):
 
 
 def test_gmail_oauth_scopes_separate_read_and_send(monkeypatch):
+    from types import SimpleNamespace
     from auth import gmail_service
 
     monkeypatch.setattr(
@@ -171,6 +172,11 @@ def test_gmail_oauth_scopes_separate_read_and_send(monkeypatch):
                 "redirect_uris": ["https://example.test/callback"],
             }
         }, "https://example.test/callback"),
+    )
+    monkeypatch.setattr(
+        gmail_service.Flow,
+        "from_client_config",
+        lambda config, scopes, state=None: SimpleNamespace(scopes=scopes),
     )
     read_flow = gmail_service.create_oauth_flow()
     send_flow = gmail_service.create_oauth_flow(include_send=True)
