@@ -26,7 +26,6 @@ class TenantAgentState(TypedDict, total=False):
 def discover_node(state: TenantAgentState) -> dict:
     from database import db_manager
     from scrapers import run_all_scrapers
-    from agent.nodes.filter_node import evaluate_job
     from urllib.parse import urlparse
 
     user_id = state["user_id"]
@@ -38,10 +37,6 @@ def discover_node(state: TenantAgentState) -> dict:
         url = (item.get("url") or "").strip()
         parsed = urlparse(url)
         if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-            skipped += 1
-            continue
-        keep, _reason = evaluate_job(item)
-        if not keep:
             skipped += 1
             continue
         existing = UserJob.query.filter_by(
