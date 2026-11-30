@@ -81,6 +81,9 @@ def create_app(public_mode: bool | None = None) -> Flask:
         with app.app_context():
             auth_db.create_all()
 
+        from auth.tenant_scheduler import start_tenant_scheduler
+        start_tenant_scheduler(app)
+
         @app.route("/")
         def public_home():
             if current_user.is_authenticated:
