@@ -17,7 +17,7 @@ def sync_user_gmail(user_id: int) -> dict:
     if connection is None:
         return {"connected": False, "emails_added": 0, "jobs_added": 0}
 
-    messages = fetch_job_alert_messages(refresh_credentials(connection), max_results=60)
+    messages = fetch_job_alert_messages(refresh_credentials(connection), max_results=100)
     imported = jobs_added = 0
     score_ids = []
 
