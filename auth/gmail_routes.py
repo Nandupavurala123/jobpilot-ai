@@ -120,11 +120,32 @@ def callback():
         auth_db.session.add(connection)
         auth_db.session.commit()
 
-        flash(
-            "Gmail connected with read and send permissions." if include_send
-            else "Gmail connected with read-only permissions.",
-            "success",
-        )
+        # Import the user's recent job-alert mail immediately after OAuth.
+        # Keep the connection even if the first sync fails; users can retry
+        # from Account settings without repeating Google's consent flow.
+        try:
+            from auth.gmail_sync import sync_user_gmail
+
+            sync_result = sync_user_gmail(current_user.id)
+            flash(
+                "Gmail connected. Imported "
+                f"{sync_result['emails_added']} new alert emails and "
+                f"{sync_result['jobs_added']} job opportunities.",
+                "success",
+            )
+        except Exception as sync_exc:
+            import logging
+            logging.exception(
+                "Initial Gmail sync failed for user_id=%s: %s",
+                current_user.id,
+                type(sync_exc).__name__,
+            )
+            auth_db.session.rollback()
+            flash(
+                "Gmail is connected, but the first email sync failed. "
+                "Open Account settings and retry Sync job-alert emails.",
+                "warning",
+            )
 
     except Exception as exc:
         import logging
