@@ -138,6 +138,11 @@ iframe{width:100%;height:780px;border:0;border-radius:12px;background:white}
       <button class="btn primary" id="refresh">↻ Refresh</button>
     </div>
   </header>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+  <div style="margin:0 0 14px;padding:12px 15px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font-size:12px">{{ message }}</div>
+  {% endfor %}
+  {% endwith %}
 
   <section id="overview" class="section active">
     <div class="grid" id="cards">
