@@ -57,10 +57,9 @@ def create_app(public_mode: bool | None = None) -> Flask:
         configure_auth(app)
         app.register_blueprint(auth_bp)
         app.register_blueprint(applications_bp)
-        from auth.gmail_routes import gmail_bp
-        app.register_blueprint(gmail_bp)
 
-        # Ensure all authentication tables exist for a fresh deployment.
+        # Gmail integration is deliberately not registered in the public MVP.
+        # Users can use the dashboard and private application tracker without OAuth.
         from auth.extensions import auth_db
         from auth import models, application_models
 
@@ -72,11 +71,11 @@ def create_app(public_mode: bool | None = None) -> Flask:
             from flask_login import current_user
 
             if current_user.is_authenticated:
-                return redirect(url_for("auth.account"))
-
+                return render_template("public_dashboard.html")
             return redirect(url_for("auth.login"))
 
-        # Never expose shared legacy SQLite data to public accounts.
+        # Legacy endpoints use a single-user SQLite database. Never expose them
+        # to public accounts because they may contain personal email/job data.
         @app.route("/api/<path:unused>", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
         @app.route("/report/<path:unused>", methods=["GET"])
         def blocked_legacy_data(unused):
@@ -88,7 +87,7 @@ def create_app(public_mode: bool | None = None) -> Flask:
 
         return app
 
-    # Local standalone mode: preserve the existing dashboard.
+    # Local standalone mode: preserve the original full dashboard.
     if CORS:
         CORS(app)
 
