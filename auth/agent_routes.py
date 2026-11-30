@@ -37,7 +37,7 @@ def update_job_status(job_id):
 
     job = UserJob.query.filter_by(id=job_id, user_id=current_user.id).first_or_404()
     status = (request.form.get("status") or "").strip()
-    if status not in {"new", "approval_required", "applied", "manual_required", "rejected"}:
+    if status not in {"new", "approval_required", "applied", "manual_required", "rejected", "failed"}:
         flash("Invalid job status.", "error")
     else:
         job.status = status
@@ -127,6 +127,22 @@ def approve_and_apply(job_id):
         flash("Duplicate protection stopped this application; it is already recorded.", "info")
         return redirect(url_for("public_home"))
 
+    from datetime import date
+    applied_today = UserJob.query.filter(
+        UserJob.user_id == current_user.id,
+        UserJob.status == "applied",
+        UserJob.applied_date >= datetime.combine(date.today(), datetime.min.time(), tzinfo=timezone.utc),
+    ).count()
+    if applied_today >= config.MAX_APPLY_PER_DAY:
+        job.status = "manual_required"
+        auth_db.session.add(AgentEvent(
+            user_id=current_user.id, event_type="apply_limit",
+            message=f"Daily auto-apply limit ({config.MAX_APPLY_PER_DAY}) reached; {job.job_title} queued for manual application.",
+        ))
+        auth_db.session.commit()
+        flash("Your daily auto-apply limit has been reached. This job remains in the manual queue.", "info")
+        return redirect(url_for("public_home"))
+
     temp_path = None
     try:
         with tempfile.NamedTemporaryFile(prefix="jobpilot_resume_", suffix=".pdf", delete=False) as handle:
@@ -152,6 +168,7 @@ def approve_and_apply(job_id):
         outcome = result.get("outcome", "manual_required")
         if outcome == "applied":
             job.status = "applied"
+            job.applied_date = datetime.now(timezone.utc)
             auth_db.session.add(Application(
                 user_id=current_user.id,
                 company=job.company,
