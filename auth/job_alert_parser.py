@@ -116,4 +116,6 @@ def classify_alert_source(sender: str, subject: str) -> str:
         return "foundit"
     if "internshala" in text:
         return "internshala"
+    if any(term in text for term in ("application", "interview", "assessment", "offer", "recruiter", "hiring")):
+        return "recruiter_reply"
     return "email"
