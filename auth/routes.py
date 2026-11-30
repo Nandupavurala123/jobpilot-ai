@@ -159,6 +159,11 @@ def save_profile():
         profile.preferred_locations = locations
         profile.years_experience = years
         profile.auto_apply_enabled = request.form.get("auto_apply_enabled") == "on"
+        gmail_connection = GmailConnection.query.filter_by(
+            user_id=current_user.id, is_active=True
+        ).first()
+        if gmail_connection:
+            gmail_connection.send_enabled = request.form.get("send_email_enabled") == "on"
         if resume_data is not None:
             profile.resume_data = resume_data
             profile.resume_filename = resume_filename
