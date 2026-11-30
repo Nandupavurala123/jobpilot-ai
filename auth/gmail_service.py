@@ -133,9 +133,11 @@ def fetch_job_alert_messages(credentials, max_results: int = 60) -> list[dict]:
     """Fetch recent job-alert emails only; caller must scope storage by user_id."""
     service = build("gmail", "v1", credentials=credentials, cache_discovery=False)
     query = (
-        "newer_than:45d "
+        "newer_than:45d -in:sent -in:spam -in:trash "
         "{from:(linkedin.com) from:(naukri.com) from:(foundit.in) "
-        "from:(monsterindia.com) from:(internshala.com)}"
+        "from:(monsterindia.com) from:(internshala.com) "
+        "subject:(application) subject:(interview) subject:(assessment) "
+        "subject:(offer) subject:(recruiter) subject:(hiring)}"
     )
     listing = service.users().messages().list(
         userId="me", q=query, maxResults=max_results
