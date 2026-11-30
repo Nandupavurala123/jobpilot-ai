@@ -112,7 +112,7 @@ MAX_JOBS_PER_PORTAL = _int("MAX_JOBS_PER_PORTAL", 60)
 API_CACHE_HOURS = _int("API_CACHE_HOURS", 12)
 
 # ---------- filter rules (all configurable) ----------
-BLACKLIST = _csv("BLACKLIST", "java,php,wordpress,sales,bpo,telecaller,call center,seo,customer support")
+BLACKLIST = _csv("BLACKLIST", "")
 WHITELIST = _csv(
     "WHITELIST",
     "python,machine learning,ml,ai,artificial intelligence,data,nlp,deep learning,llm,"
