@@ -14,7 +14,7 @@ from scrapers.base import HEADERS, make_job
 PORTAL = "playwright"
 
 
-def scrape() -> List[Dict]:
+def scrape(search_terms=None, locations=None) -> List[Dict]:
     if not config.ENABLE_PLAYWRIGHT_SCRAPER:
         return []
     url = os.getenv("PLAYWRIGHT_URL", "")
