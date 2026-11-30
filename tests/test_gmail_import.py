@@ -243,3 +243,45 @@ def test_gmail_oauth_callback_starts_first_sync(monkeypatch, app):
         connection = GmailConnection.query.filter_by(user_id=user_id).one()
         assert connection.gmail_address == "one@gmail.com"
         assert connection.is_active is True
+
+
+def test_profile_records_are_independent_per_account(app):
+    with app.app_context():
+        first = User.query.filter_by(email="one@example.com").one()
+        second = User.query.filter_by(email="two@example.com").one()
+        auth_db.session.add_all([
+            UserProfile(user_id=first.id, skills="Python, SQL", target_roles="Data Analyst"),
+            UserProfile(user_id=second.id, skills="Java, Selenium", target_roles="QA Engineer"),
+        ])
+        auth_db.session.commit()
+        first_profile = UserProfile.query.filter_by(user_id=first.id).one()
+        second_profile = UserProfile.query.filter_by(user_id=second.id).one()
+        assert first_profile.skills == "Python, SQL"
+        assert second_profile.skills == "Java, Selenium"
+        assert first_profile.target_roles != second_profile.target_roles
+
+
+def test_other_user_cannot_change_another_users_job(app):
+    with app.app_context():
+        owner = User.query.filter_by(email="one@example.com").one()
+        job = UserJob(
+            user_id=owner.id,
+            source="scraper",
+            job_url="https://example.com/private-job",
+            job_title="Private Python Role",
+            company="Private Company",
+            portal="remoteok",
+        )
+        auth_db.session.add(job)
+        auth_db.session.commit()
+        job_id = job.id
+
+    other = login(app, "two@example.com")
+    response = other.post(
+        f"/agent/jobs/{job_id}/status",
+        data={"status": "applied"},
+    )
+    assert response.status_code == 404
+    assert b"Private Python Role" not in other.get("/api/jobs").data
+    with app.app_context():
+        assert UserJob.query.filter_by(id=job_id).one().status == "new"
