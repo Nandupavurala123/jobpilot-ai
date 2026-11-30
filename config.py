@@ -119,7 +119,7 @@ WHITELIST = _csv(
     "generative,selenium,automation,qa,testing,sql,analyst,computer vision",
 )
 SENIOR_TERMS = _csv("SENIOR_TERMS", "senior,sr,lead,director,vp,vice president,cto,head of,principal,staff")
-MAX_YEARS_REQUIRED = _int("MAX_YEARS_REQUIRED", 4)     # 5+ years => rejected
+MAX_YEARS_REQUIRED = _int("MAX_YEARS_REQUIRED", 4)     # above this -> senior category, not dropped
 
 # ---------- scoring / applying ----------
 SCORE_THRESHOLD = _float("SCORE_THRESHOLD", 6.0)
