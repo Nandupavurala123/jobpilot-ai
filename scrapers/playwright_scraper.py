@@ -25,7 +25,6 @@ def scrape(search_terms=None, locations=None) -> List[Dict]:
     from playwright.sync_api import sync_playwright
 
     terms = [str(term).strip().casefold() for term in (search_terms or []) if str(term).strip()]
-    places = [str(place).strip().casefold() for place in (locations or []) if str(place).strip()]
     jobs: List[Dict] = []
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -37,13 +36,10 @@ def scrape(search_terms=None, locations=None) -> List[Dict]:
                 title = (a.inner_text() or "").strip()
                 if not href or not title:
                     continue
-                searchable = title.casefold()
-                if terms and not any(term in searchable for term in terms):
+                if terms and not any(term in title.casefold() for term in terms):
                     continue
-                # This configurable generic scraper has no universal location
-                # selector. Filter only when the configured link text exposes it.
-                if places and any(place in searchable for place in places):
-                    pass
+                # A generic link selector does not expose a reliable location
+                # field; location filtering requires a portal-specific selector.
                 jobs.append(make_job(
                     title, "", "", urljoin(page.url, href), PORTAL, title
                 ))
