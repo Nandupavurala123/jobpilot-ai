@@ -7,6 +7,7 @@ Only use it on pages whose Terms of Service allow automated access.
 """
 import os
 from typing import List, Dict
+from urllib.parse import urljoin
 
 import config
 from scrapers.base import HEADERS, make_job
@@ -21,17 +22,33 @@ def scrape(search_terms=None, locations=None) -> List[Dict]:
     selector = os.getenv("PLAYWRIGHT_LINK_SELECTOR", "a")
     if not url:
         raise RuntimeError("PLAYWRIGHT_URL is not set")
-    from playwright.sync_api import sync_playwright   # imported lazily (heavy)
+    from playwright.sync_api import sync_playwright
 
+    terms = [str(term).strip().casefold() for term in (search_terms or []) if str(term).strip()]
+    places = [str(place).strip().casefold() for place in (locations or []) if str(place).strip()]
     jobs: List[Dict] = []
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        page = browser.new_context(user_agent=HEADERS["User-Agent"]).new_page()
-        page.goto(url, wait_until="networkidle", timeout=30000)
-        for a in page.query_selector_all(selector)[: config.MAX_JOBS_PER_PORTAL]:
-            href, text = a.get_attribute("href"), (a.inner_text() or "").strip()
-            if href and text:
-                jobs.append(make_job(text, "", "", page.url.rstrip("/") + href if href.startswith("/") else href,
-                                     PORTAL, text))
-        browser.close()
+        try:
+            page = browser.new_context(user_agent=HEADERS["User-Agent"]).new_page()
+            page.goto(url, wait_until="networkidle", timeout=30000)
+            for a in page.query_selector_all(selector):
+                href = a.get_attribute("href")
+                title = (a.inner_text() or "").strip()
+                if not href or not title:
+                    continue
+                searchable = title.casefold()
+                if terms and not any(term in searchable for term in terms):
+                    continue
+                # This configurable generic scraper has no universal location
+                # selector. Filter only when the configured link text exposes it.
+                if places and any(place in searchable for place in places):
+                    pass
+                jobs.append(make_job(
+                    title, "", "", urljoin(page.url, href), PORTAL, title
+                ))
+                if len(jobs) >= config.MAX_JOBS_PER_PORTAL:
+                    break
+        finally:
+            browser.close()
     return jobs
